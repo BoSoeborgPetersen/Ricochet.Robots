@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "Ricochet.Robots (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "Ricochet.Robots (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}
