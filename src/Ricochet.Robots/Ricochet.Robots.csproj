@@ -39,6 +39,7 @@
 		<Using Include="Ricochet.Robots.ViewModel" />
 		<Using Include="System" />
 		<Using Include="System.Collections.Generic" />
+		<Using Include="System.Drawing.Point" Alias="Point"  />
 		<Using Include="System.Linq" />
 		<Using Include="System.Threading.Tasks" />
 		<Using Include="System.Windows.Input" />

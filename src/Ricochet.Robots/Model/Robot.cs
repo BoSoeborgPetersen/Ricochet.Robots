@@ -10,6 +10,7 @@ public class Robot
     public int Number { get; private set; }
     public int X { get; set; }
     public int Y { get; set; }
+    public Point Position => new(X, Y);
 
     public Color Color => AppConfig.RobotColors[Number];
 
