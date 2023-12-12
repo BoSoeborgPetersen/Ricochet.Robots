@@ -1,8 +1,8 @@
 ﻿namespace Ricochet.Robots.Model;
 
-public class Field(GameBoard _gameBoard, int _x, int _y) : ObservableObject
+public class Field(GameBoardVM _gameBoard, int _x, int _y) : ObservableObject
 {
-    public GameBoard GameBoard { get; } = _gameBoard;
+    public GameBoardVM GameBoard { get; } = _gameBoard;
     public int X { get; } = _x;
     public int Y { get; } = _y;
 

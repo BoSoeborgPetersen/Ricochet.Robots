@@ -1,8 +1,8 @@
 ﻿namespace Ricochet.Robots.Model;
 
-public class Timer(GameBoard _gameBoard)
+public class Timer(GameBoardVM _gameBoard)
 {
-    public GameBoard GameBoard { get; } = _gameBoard;
+    public GameBoardVM GameBoard { get; } = _gameBoard;
     public bool IsTimerRunning { get; private set; }
 
     public async void StartTimer()

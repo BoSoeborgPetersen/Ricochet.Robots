@@ -23,7 +23,7 @@
 		<Content Include="Image\*.jpg" />
 		<Content Include="Image\*.gif" />
 	</ItemGroup>
-
+	
 	<ItemGroup>
 		<Using Include="CommunityToolkit.Mvvm.ComponentModel" />
 		<Using Include="CommunityToolkit.Mvvm.Input" />
@@ -33,6 +33,7 @@
 		<Using Include="Microsoft.UI.Xaml.Data" />
 		<Using Include="Microsoft.UI.Xaml.Input" />
 		<Using Include="Microsoft.UI.Xaml.Media" />
+		<Using Include="Ricochet.Robots.Config" />
 		<Using Include="Ricochet.Robots.Model" />
 		<Using Include="Ricochet.Robots.View" />
 		<Using Include="Ricochet.Robots.ViewModel" />

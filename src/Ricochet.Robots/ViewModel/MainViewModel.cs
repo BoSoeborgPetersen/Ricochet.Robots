@@ -2,11 +2,11 @@
 
 public partial class MainViewModel : ObservableObject
 {
-    public GameBoard GameBoard { get; private set; }
+    public GameBoardVM GameBoard { get; private set; }
 
     public MainViewModel()
     {
-        GameBoard = new GameBoard(UpdateCommands);
+        GameBoard = new();
     }
 
     public bool CanNewGame() => GameBoard.State == GameState.GameDone;
@@ -14,7 +14,7 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanNewGame))]
     public void NewGame()
     {
-        GameBoard = new GameBoard(UpdateCommands);
+        GameBoard = new();
         UpdateCommands();
     }
 

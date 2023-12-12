@@ -2,17 +2,18 @@
 
 public class Robot
 {
+    private AppConfig AppConfig = new AppConfig();
     private static Random metaRandom = new();
     private Random rand = new(metaRandom.Next());
 
-    public GameBoard GameBoard { get; private set; }
+    public GameBoardVM GameBoard { get; private set; }
     public int Number { get; private set; }
     public int X { get; set; }
     public int Y { get; set; }
 
-    public Color Color => GameBoard.RobotColors[Number];
+    public Color Color => AppConfig.RobotColors[Number];
 
-    public Robot(GameBoard _gameBoard, int _number)
+    public Robot(GameBoardVM _gameBoard, int _number)
     {
         GameBoard = _gameBoard;
         Number = _number;
