@@ -9,8 +9,10 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        m_window = new MainWindow();
-        m_window.VM = new MainViewModel();
+        m_window = new()
+        {
+            VM = new()
+        };
         m_window.Activate();
     }
 

@@ -2,9 +2,9 @@
 
 public class Robot
 {
-    private AppConfig AppConfig = new AppConfig();
-    private static Random metaRandom = new();
-    private Random rand = new(metaRandom.Next());
+    private readonly AppConfig AppConfig = new();
+    private static readonly Random metaRandom = new();
+    private readonly Random rand = new(metaRandom.Next());
 
     public GameBoardVM GameBoard { get; private set; }
     public int Number { get; private set; }

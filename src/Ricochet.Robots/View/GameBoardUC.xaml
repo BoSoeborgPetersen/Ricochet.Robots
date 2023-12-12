@@ -5,10 +5,10 @@
              xmlns:v="using:Ricochet.Robots.View">
     <Border BorderBrush="SaddleBrown" BorderThickness="10" Background="White">
         <Grid Margin="-5">
-            <ItemsControl ItemsSource="{x:Bind VM.Rows}" ItemsPanel="{StaticResource UniformGridSingleColumnTemplate}">
+            <ItemsControl ItemsSource="{x:Bind VM.Fields}" ItemsPanel="{StaticResource UniformGridTemplate}">
                 <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="m:Row">
-                        <v:RowUC VM="{x:Bind}"/>
+                    <DataTemplate x:DataType="m:Field">
+                        <v:FieldUC VM="{x:Bind}"/>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
