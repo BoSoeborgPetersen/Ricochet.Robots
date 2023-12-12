@@ -1,15 +1,26 @@
 ﻿namespace Ricochet.Robots.Model;
 
-public class GameBoard : ObservableObject
+public partial class GameBoard : ObservableObject
 {
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateInProgress))]
+    [NotifyPropertyChangedFor(nameof(StateNotInProgress))]
+    [NotifyPropertyChangedFor(nameof(StateString))]
+    private GameState state;
+    public bool StateInProgress => State == GameState.RoundInProgress;
+    public bool StateNotInProgress => !StateInProgress;
+    public string StateString => State == GameState.RoundReady ? "Ready" : State == GameState.RoundDone ? "Round Done" : State == GameState.GameDone ? "Game Done" : "";
+
+
+
+
+
     private bool RobotSelectedMutex;
     private Timer Timer;
     private static Random metaRandom = new Random();
     private Random rand;
 
-    public Action StateChangeAction { get; set; }
-
-    public GameState State { get; private set; }
+    //public Action StateChangeAction { get; set; }
 
     public Goal CurrentGoal { get; private set; }
     public int Counter { get; private set; }
@@ -28,9 +39,6 @@ public class GameBoard : ObservableObject
 
     public Robot SelectedRobot { get; private set; }
 
-    public bool StateInProgress => State == GameState.RoundInProgress;
-    public bool StateNotInProgress => !StateInProgress;
-    public string StateString => State == GameState.RoundReady ? "Ready" : State == GameState.RoundDone ? "Round Done" : State == GameState.GameDone ? "Game Done" : "";
 
     public int TimerNow => TimerStart == default(DateTime) ? 0 : (int)TimeSpan.FromTicks(DateTime.Now.Ticks - TimerStart.Ticks).TotalSeconds / 1;
     public string TimerNowString => (TimerNow / 60 > 0 ? TimerNow / 60 + "m " : "") + TimerNow % 60 + "s";
@@ -47,7 +55,7 @@ public class GameBoard : ObservableObject
 
     public GameBoard(Action _stateChangeAction)
     {
-        StateChangeAction = _stateChangeAction;
+        //StateChangeAction = _stateChangeAction;
 
         Fields = Enumerable.Range(0, 16 * 16).Select(x => new Field(this, x % 16, x / 16)).ToList();
         Rows = Enumerable.Range(0, 16).Select(x => new Row(this, x, Fields.Where(y => y.Y == x).ToList())).ToList();
@@ -64,9 +72,7 @@ public class GameBoard : ObservableObject
     public void StartRound()
     {
         State = GameState.RoundInProgress;
-        StateChangeAction();
-        NPC(nameof(StateNotInProgress));
-        NPC(nameof(StateString));
+        //StateChangeAction();
         TimerStart = DateTime.Now;
         Timer.StartTimer();
 
@@ -87,9 +93,7 @@ public class GameBoard : ObservableObject
         NPC(nameof(TimerNowString));
 
         State = GameState.RoundReady;
-        StateChangeAction();
-        NPC(nameof(StateNotInProgress));
-        NPC(nameof(StateString));
+        //StateChangeAction();
 
         Robots = [];
         foreach (int i in Enumerable.Range(0, 5)) Robots.Add(new Robot(this, i));
@@ -134,9 +138,7 @@ public class GameBoard : ObservableObject
     public void ResetRound()
     {
         State = GameState.RoundReady;
-        StateChangeAction();
-        NPC(nameof(StateNotInProgress));
-        NPC(nameof(StateString));
+        //StateChangeAction();
         foreach (Robot robot in Robots)
         {
             RobotStartPosition position = RobotStartPositions.Single(x => x.Color == robot.Color);
@@ -244,9 +246,7 @@ public class GameBoard : ObservableObject
     private void EndGame()
     {
         State = GameState.RoundDone;
-        StateChangeAction();
-        NPC(nameof(StateNotInProgress));
-        NPC(nameof(StateString));
+        //StateChangeAction();
         Timer.StopTimer();
     }
 
