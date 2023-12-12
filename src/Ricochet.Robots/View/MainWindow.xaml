@@ -4,11 +4,11 @@
         xmlns:v="using:Ricochet.Robots.View">
     <StackPanel>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-            <Button Content="New Game" Command="{x:Bind VM.NewGameCommand, Mode=OneWay}" Margin="10, 0, 30, 0"/>
-            <Button Content="Start Round" Command="{x:Bind VM.StartRoundCommand, Mode=OneWay}" Margin="10, 0"/>
-            <Button Content="Skip Round" Command="{x:Bind VM.SkipRoundCommand, Mode=OneWay}" Margin="10, 0"/>
-            <Button Content="New Round" Command="{x:Bind VM.NewRoundCommand, Mode=OneWay}" Margin="10, 0"/>
-            <Button Content="Reset Round" Command="{x:Bind VM.ResetRoundCommand, Mode=OneWay}" Margin="10, 0"/>
+            <Button Content="New Game" Command="{x:Bind VM.NewGameCommand, Mode=OneWay}"/>
+            <Button Content="Start Round" Command="{x:Bind VM.StartRoundCommand, Mode=OneWay}"/>
+            <Button Content="Skip Round" Command="{x:Bind VM.SkipRoundCommand, Mode=OneWay}"/>
+            <Button Content="New Round" Command="{x:Bind VM.NewRoundCommand, Mode=OneWay}"/>
+            <Button Content="Reset Round" Command="{x:Bind VM.ResetRoundCommand, Mode=OneWay}"/>
         </StackPanel>
         <Grid ColumnDefinitions="*, auto, *" RowDefinitions="*, auto, *">
             <Grid.Background>
@@ -16,17 +16,20 @@
             </Grid.Background>
             <v:GameBoardUC VM="{x:Bind VM.GameBoard}" Grid.Row="1" Grid.Column="1"/>
             <Grid Grid.Row="1" Grid.Column="2" RowDefinitions="*, auto">
-                <Image Grid.Row="1" Source="/Image/Notepad.png" VerticalAlignment="Bottom" Margin="20"/>
-                <StackPanel Grid.Row="1" Margin="120, 80, 40, 50" Background="Cornsilk">
-                    <TextBlock Foreground="Black" FontSize="24" TextWrapping="Wrap">
+                <Grid/>
+                <Grid Grid.Row="1">
+                    <Image Source="/Image/Notepad.png" Margin="20"/>
+                    <Grid Background="Cornsilk" Margin="120, 80, 40, 50">
+                        <TextBlock Foreground="Black" FontSize="16" TextWrapping="Wrap">
                         Ricochet Robots is a logical game about figuring out how to move robots, to make the right robot end on the right field.<LineBreak/>
                         The game works by:<LineBreak/>
                         1. Start the game in the main menu.<LineBreak/>
                         2. The current goal is revealed in the middle of the game board.<LineBreak/>
                         3. Move the robots to get the right robot to the goal (same color).<LineBreak/>
                         Robots are moved by clicking on them and then clicking one of the arrows that are then shown.
-                    </TextBlock>
-                </StackPanel>
+                        </TextBlock>
+                    </Grid>
+                </Grid>
             </Grid>
         </Grid>
     </StackPanel>

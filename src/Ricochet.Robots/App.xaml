@@ -8,11 +8,9 @@
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
                 <!-- Other merged dictionaries here -->
+                <ResourceDictionary Source="Resources/ResourceDictionary.xaml"/>
             </ResourceDictionary.MergedDictionaries>
             <!-- Other app resources here -->
-            <ItemsPanelTemplate x:Key="UniformGridTemplate">
-                <c:UniformGrid/>
-            </ItemsPanelTemplate>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

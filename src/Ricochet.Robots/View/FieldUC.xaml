@@ -14,54 +14,29 @@
                 <ImageBrush ImageSource="/Image/Tile2.png" Opacity="0.5"/>
             </Border.Background>
         </Border>
-        <Border Width="42" Height="42" BorderBrush="Black" BorderThickness="2" Visibility="{x:Bind VM.HasGoalSymbol, Mode=OneWay}">
-            <Border.Background>
-                <SolidColorBrush Color="{x:Bind VM.GoalColor, Mode=OneWay}"/>
-            </Border.Background>
+        <Border Width="42" Height="42" BorderBrush="Black" BorderThickness="2" Visibility="{x:Bind VM.HasGoalSymbol, Mode=OneWay}" Background="{x:Bind VM.GoalColor, Mode=OneWay}">
             <Image Source="{x:Bind VM.GoalSymbolPath, Mode=OneWay}" Margin="2"/>
         </Border>
         <Border Width="20" Height="20" Margin="15">
-            <Ellipse StrokeThickness="2">
-                <Ellipse.Fill>
-                    <SolidColorBrush Color="{x:Bind VM.RobotStartPositionColor, Mode=OneWay}"/>
-                </Ellipse.Fill>
-                <Ellipse.Stroke>
-                    <SolidColorBrush Color="{x:Bind VM.RobotStartPositionBorderColor, Mode=OneWay}"/>
-                </Ellipse.Stroke>
-            </Ellipse>
+            <Ellipse StrokeThickness="2" Fill="{x:Bind VM.RobotStartPositionColor, Mode=OneWay}" Stroke="{x:Bind VM.RobotStartPositionBorderColor, Mode=OneWay}"/>
         </Border>
         <Border Width="30" Height="30" Margin="10" Visibility="{x:Bind VM.HasRobot, Mode=OneWay}" PointerReleased="{x:Bind VM.Selected}">
-            <Ellipse StrokeThickness="2">
-                <Ellipse.Fill>
-                    <SolidColorBrush Color="{x:Bind VM.RobotColor, Mode=OneWay}"/>
-                </Ellipse.Fill>
-                <Ellipse.Stroke>
-                    <SolidColorBrush Color="{x:Bind VM.RobotBorderColor, Mode=OneWay}"/>
-                </Ellipse.Stroke>
-            </Ellipse>
+            <Ellipse StrokeThickness="2" Fill="{x:Bind VM.RobotColor, Mode=OneWay}" Stroke="{x:Bind VM.RobotBorderColor, Mode=OneWay}"/>
         </Border>
         <!--<Border Background="Gray" Visibility="{x:Bind VM.IsSpecial}"/>-->
         <Border Height="8" Margin="-4, 0, -4, -4" VerticalAlignment="Bottom" Background="SaddleBrown" Visibility="{x:Bind VM.HasHWall, Mode=OneWay}"/>
         <Border Width="8" Margin="0, -4, -4, -4" HorizontalAlignment="Right" Background="SaddleBrown" Visibility="{x:Bind VM.HasVWall, Mode=OneWay}"/>
         <Border Visibility="{x:Bind VM.CanMoveLeft, Mode=OneWay}" Width="50" Height="50" PointerReleased="{x:Bind VM.MoveLeft}">
-            <Border.Background>
-                <ImageBrush ImageSource="/Image/ArrowLeft.gif"/>
-            </Border.Background>
+            <Image Source="/Image/ArrowLeft.gif"/>
         </Border>
         <Border Visibility="{x:Bind VM.CanMoveUp, Mode=OneWay}" Width="50" Height="50" PointerReleased="{x:Bind VM.MoveUp}">
-            <Border.Background>
-                <ImageBrush ImageSource="/Image/ArrowUp.gif"/>
-            </Border.Background>
+            <Image Source="/Image/ArrowUp.gif"/>
         </Border>
         <Border Visibility="{x:Bind VM.CanMoveRight, Mode=OneWay}" Width="50" Height="50" PointerReleased="{x:Bind VM.MoveRight}">
-            <Border.Background>
-                <ImageBrush ImageSource="/Image/ArrowRight.gif"/>
-            </Border.Background>
+            <Image Source="/Image/ArrowRight.gif"/>
         </Border>
         <Border Visibility="{x:Bind VM.CanMoveDown, Mode=OneWay}" Width="50" Height="50" PointerReleased="{x:Bind VM.MoveDown}">
-            <Border.Background>
-                <ImageBrush ImageSource="/Image/ArrowDown.gif"/>
-            </Border.Background>
+            <Image Source="/Image/ArrowDown.gif"/>
         </Border>
     </Grid>
 </UserControl>

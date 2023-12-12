@@ -23,10 +23,15 @@
 		<Content Include="Image\*.jpg" />
 		<Content Include="Image\*.gif" />
 	</ItemGroup>
+
+	<ItemGroup>
+	  <None Remove="Resources\ResourceDictionary.xaml" />
+	</ItemGroup>
 	
 	<ItemGroup>
 		<Using Include="CommunityToolkit.Mvvm.ComponentModel" />
 		<Using Include="CommunityToolkit.Mvvm.Input" />
+		<Using Include="Humanizer" />
 		<Using Include="Microsoft.UI" />
 		<Using Include="Microsoft.UI.Xaml" />
 		<Using Include="Microsoft.UI.Xaml.Controls" />
@@ -39,9 +44,11 @@
 		<Using Include="Ricochet.Robots.ViewModel" />
 		<Using Include="System" />
 		<Using Include="System.Collections.Generic" />
-		<Using Include="System.Drawing.Point" Alias="Point"  />
+		<Using Include="System.Diagnostics" />
+		<Using Include="System.Drawing.Point" Alias="Point" />
 		<Using Include="System.Linq" />
 		<Using Include="System.Threading.Tasks" />
+		<Using Include="System.Timers.Timer" Alias="Timer" />
 		<Using Include="System.Windows.Input" />
 		<Using Include="Windows.UI" />
 	</ItemGroup>
@@ -49,6 +56,7 @@
 	<ItemGroup>
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.2" />
 		<PackageReference Include="CommunityToolkit.WinUI.Controls.Primitives" Version="8.0.230907" />
+		<PackageReference Include="Humanizer.Core" Version="2.14.1" />
 		<PackageReference Include="Microsoft.WindowsAppSDK" Version="1.4.230913002" />
 		<PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.22621.756" />
 		<Manifest Include="$(ApplicationManifest)" />
@@ -76,4 +84,7 @@
 	<PropertyGroup Condition="'$(DisableHasPackageAndPublishMenuAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
 		<HasPackageAndPublishMenu>true</HasPackageAndPublishMenu>
 	</PropertyGroup>
+	<ItemGroup>
+	  <Resource Remove="Resources\ResourceDictionary.xaml" />
+	</ItemGroup>
 </Project>
