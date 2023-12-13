@@ -1,13 +1,8 @@
 ﻿namespace Ricochet.Robots.ViewModel;
 
-public partial class MainViewModel : ObservableObject
+public partial class MainVM : ObservableObject
 {
-    public GameBoardVM GameBoard { get; private set; }
-
-    public MainViewModel()
-    {
-        GameBoard = new();
-    }
+    public GameBoardVM GameBoard { get; private set; } = new();
 
     public bool CanNewGame() => GameBoard.State == GameState.GameDone;
 

@@ -15,8 +15,6 @@ public partial class GameBoard : ObservableObject
     {
         CenterFields = Fields.Where(f => (f.X == 7 || f.X == 8) && (f.Y == 7 || f.Y == 8)).ToList();
 
-        //Robots = [];
-        //foreach (int i in Enumerable.Range(0, 5)) Robots.Add(new Robot(i));
         Robots = Enumerable.Range(0, 5).Select(i => new Robot(i)).ToList();
 
         Walls =

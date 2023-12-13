@@ -43,7 +43,7 @@ public partial class GameBoardVM : ObservableObject
 
     private bool RobotSelectedMutex;
 
-    public List<RobotStartPosition> RobotStartPositions { get; private set; }
+    //public List<RobotStartPosition> RobotStartPositions { get; private set; }
 
     public Robot SelectedRobot { get; private set; }
 
@@ -94,7 +94,8 @@ public partial class GameBoardVM : ObservableObject
 
         GameBoard = new();
 
-        RobotStartPositions = Robots.Select(x => new RobotStartPosition(x.Number, x.X, x.Y)).ToList();
+        //RobotStartPositions = Robots.Select(x => new RobotStartPosition(x.Number, x.X, x.Y)).ToList();
+        Robots.ForEach(r => r.SaveStartPosition());
 
         Fields = GameBoard.Fields.Select(f => new FieldVM(this, f)).ToList();
 
@@ -106,12 +107,13 @@ public partial class GameBoardVM : ObservableObject
         State = GameState.RoundReady;
         foreach (Robot robot in Robots)
         {
-            RobotStartPosition robotStart = RobotStartPositions.Single(x => x.Color == robot.Color);
+            //RobotStartPosition robotStart = RobotStartPositions.Single(x => x.Color == robot.Color);
 
             var oldField = Field(robot.Position);
 
-            robot.X = robotStart.X;
-            robot.Y = robotStart.Y;
+            //robot.X = robotStart.X;
+            //robot.Y = robotStart.Y;
+            robot.MoveToStartPosition();
 
             var newField = Field(robot.Position);
 

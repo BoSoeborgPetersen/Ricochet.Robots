@@ -3,16 +3,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid Width="50" Height="50">
         <Border Width="42" Height="42">
-            <Border.Background>
-                <ImageBrush ImageSource="/Image/Tile1.jpg" Opacity="1"/>
-            </Border.Background>
+            <Image Source="/Image/Tile1.jpg" Opacity="1"/>
         </Border>
         <Border Width="36" Height="36" Background="Gray"/>
         <Border Width="34" Height="34" Background="White"/>
         <Border Width="32" Height="32">
-            <Border.Background>
-                <ImageBrush ImageSource="/Image/Tile2.png" Opacity="0.5"/>
-            </Border.Background>
+            <Image Source="/Image/Tile2.png" Opacity="0.5"/>
         </Border>
         <Border Width="42" Height="42" BorderBrush="Black" BorderThickness="2" Visibility="{x:Bind VM.HasGoalSymbol, Mode=OneWay}" Background="{x:Bind VM.GoalColor, Mode=OneWay}">
             <Image Source="{x:Bind VM.GoalSymbolPath, Mode=OneWay}" Margin="2"/>

@@ -8,20 +8,14 @@ public class FieldVM(GameBoardVM _gameBoard, Field _field) : ObservableObject
     public int Y = _field.Y;
     public Point Position => new(X, Y);
 
-    public bool HasRobot => GameBoard.Robots.Any(x => x.X == X && x.Y == Y);
-    //public Color RobotColor => GameBoard.Robots.Any(x => x.X == X && x.Y == Y) ? GameBoard.Robots.Single(x => x.X == X && x.Y == Y).Color : Colors.Transparent;
-    public SolidColorBrush RobotColor => new(GameBoard.Robots.Any(x => x.X == X && x.Y == Y) ? GameBoard.Robots.Single(x => x.X == X && x.Y == Y).Color : Colors.Transparent);
-    //public Color RobotBorderColor => GameBoard.Robots.Any(x => x.X == X && x.Y == Y) ? Colors.Black : Colors.Transparent;
-    public SolidColorBrush RobotBorderColor => new(GameBoard.Robots.Any(x => x.X == X && x.Y == Y) ? Colors.Black : Colors.Transparent);
-    //public Color RobotStartPositionColor => GameBoard.RobotStartPositions.Any(x => x.X == X && x.Y == Y) ? GameBoard.RobotStartPositions.Single(x => x.X == X && x.Y == Y).Color : Colors.Transparent;
-    public SolidColorBrush RobotStartPositionColor => new(GameBoard.RobotStartPositions.Any(x => x.X == X && x.Y == Y) ? GameBoard.RobotStartPositions.Single(x => x.X == X && x.Y == Y).Color : Colors.Transparent);
-    //public Color RobotStartPositionBorderColor => GameBoard.RobotStartPositions.Any(x => x.X == X && x.Y == Y) ? Colors.Black : Colors.Transparent;
-    public SolidColorBrush RobotStartPositionBorderColor => new(GameBoard.RobotStartPositions.Any(x => x.X == X && x.Y == Y) ? Colors.Black : Colors.Transparent);
-    //public Color GoalColor => GameBoard.Goals.Any(x => x.X == X && x.Y == Y) ? GameBoard.Goals.Single(x => x.X == X && x.Y == Y).GoalColor : Colors.Transparent;
-    public SolidColorBrush GoalColor => new(GameBoard.Goals.Any(x => x.X == X && x.Y == Y) ? GameBoard.Goals.Single(x => x.X == X && x.Y == Y).GoalColor : Colors.Transparent);
-    //public SolidColorBrush GoalColorBrush => new(GoalColor);
-    public bool HasGoalSymbol => GameBoard.Goals.Any(x => x.X == X && x.Y == Y);
-    public int GoalSymbol => GameBoard.Goals.Any(x => x.X == X && x.Y == Y) ? GameBoard.Goals.Single(x => x.X == X && x.Y == Y).Symbol : -1;
+    public bool HasRobot => GameBoard.Robots.Any(r => r.Position == Position);
+    public SolidColorBrush RobotColor => new(HasRobot ? GameBoard.Robots.Single(r => r.Position == Position).Color : Colors.Transparent);
+    public SolidColorBrush RobotBorderColor => new(HasRobot ? Colors.Black : Colors.Transparent);
+    public SolidColorBrush RobotStartPositionColor => new(GameBoard.Robots.Any(s => s.StartPosition == Position) ? GameBoard.Robots.Single(s => s.StartPosition == Position).Color : Colors.Transparent);
+    public SolidColorBrush RobotStartPositionBorderColor => new(GameBoard.Robots.Any(r => r.StartPosition == Position) ? Colors.Black : Colors.Transparent);
+    public SolidColorBrush GoalColor => new(GameBoard.Goals.Any(g => g.Position == Position) ? GameBoard.Goals.Single(g => g.Position == Position).GoalColor : Colors.Transparent);
+    public bool HasGoalSymbol => GameBoard.Goals.Any(g => g.Position == Position);
+    public int GoalSymbol => HasGoalSymbol ? GameBoard.Goals.Single(g => g.Position == Position).Symbol : -1;
     public string GoalSymbolPath =>
         GoalSymbol == 0 ? "/Image/Saturn.png" :
         GoalSymbol == 1 ? "/Image/Moon.png" :
@@ -30,12 +24,12 @@ public class FieldVM(GameBoardVM _gameBoard, Field _field) : ObservableObject
         GoalSymbol == 4 ? "/Image/RoundRainbow.png" :
         "/Image/Moon.png";
     //public bool IsSpecial { get { return GameBoard.SpecialFields.Any(x => x == this); } }
-    public bool HasHWall => GameBoard.Walls.Any(x => x.X == X && x.Y == Y && x.IsHorizontal);
-    public bool HasVWall => GameBoard.Walls.Any(x => x.X == X && x.Y == Y && !x.IsHorizontal);
-    public bool CanSimpleMoveLeft => !GameBoard.Walls.Any(x => x.X == X && x.Y == Y && !x.IsHorizontal) && !GameBoard.Robots.Any(x => x.X == X && x.Y == Y);
-    public bool CanSimpleMoveUp => !GameBoard.Walls.Any(x => x.X == X && x.Y == Y && x.IsHorizontal) && !GameBoard.Robots.Any(x => x.X == X && x.Y == Y);
-    public bool CanSimpleMoveRight => !GameBoard.Walls.Any(x => x.X == (X - 1) && x.Y == Y && !x.IsHorizontal) && !GameBoard.Robots.Any(x => x.X == X && x.Y == Y);
-    public bool CanSimpleMoveDown => !GameBoard.Walls.Any(x => x.X == X && x.Y == (Y - 1) && x.IsHorizontal) && !GameBoard.Robots.Any(x => x.X == X && x.Y == Y);
+    public bool HasHWall => GameBoard.Walls.Any(w => w.Position == Position && w.IsHorizontal);
+    public bool HasVWall => GameBoard.Walls.Any(w => w.Position == Position && !w.IsHorizontal);
+    public bool CanSimpleMoveLeft => !GameBoard.Walls.Any(w => w.Position == Position && !w.IsHorizontal) && !GameBoard.Robots.Any(r => r.Position == Position);
+    public bool CanSimpleMoveUp => !GameBoard.Walls.Any(w => w.Position == Position && w.IsHorizontal) && !GameBoard.Robots.Any(r => r.Position == Position);
+    public bool CanSimpleMoveRight => !GameBoard.Walls.Any(w => w.X == (X - 1) && w.Y == Y && !w.IsHorizontal) && !GameBoard.Robots.Any(r => r.Position == Position);
+    public bool CanSimpleMoveDown => !GameBoard.Walls.Any(w => w.X == X && w.Y == (Y - 1) && w.IsHorizontal) && !GameBoard.Robots.Any(r => r.Position == Position);
     public bool CanMoveLeft => GameBoard.StateInProgress && GameBoard.SelectedRobot != null && GameBoard.SelectedRobot.X == (X + 1) && GameBoard.SelectedRobot.Y == Y && CanSimpleMoveLeft;
     public bool CanMoveUp => GameBoard.StateInProgress && GameBoard.SelectedRobot != null && GameBoard.SelectedRobot.X == X && GameBoard.SelectedRobot.Y == (Y + 1) && CanSimpleMoveUp;
     public bool CanMoveRight => GameBoard.StateInProgress && GameBoard.SelectedRobot != null && GameBoard.SelectedRobot.X == (X - 1) && GameBoard.SelectedRobot.Y == Y && CanSimpleMoveRight;

@@ -2,7 +2,7 @@
 
 public sealed partial class MainWindow : Window
 {
-    public MainViewModel VM { get; set; }
+    public MainVM VM { get; set; }
 
     public MainWindow()
     {
