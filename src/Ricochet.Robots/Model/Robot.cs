@@ -2,8 +2,8 @@
 
 public record Robot(int Number)
 {
-    public int X { get; set; } = Random.Shared.Next(0, 15);
-    public int Y { get; set; } = Random.Shared.Next(0, 15);
+    public int X { get; set; } = Random.Shared.Next(GameBoard.Size);
+    public int Y { get; set; } = Random.Shared.Next(GameBoard.Size);
     public Point Position => new(X, Y);
     public Point StartPosition { get; private set; }
 
@@ -11,8 +11,8 @@ public record Robot(int Number)
 
     public void NewPosition()
     {
-        X = Random.Shared.Next(0, 15);
-        Y = Random.Shared.Next(0, 15);
+        X = Random.Shared.Next(GameBoard.Size);
+        Y = Random.Shared.Next(GameBoard.Size);
     }
 
     internal void SaveStartPosition()

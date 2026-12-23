@@ -1,17 +1,18 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<OutputType>WinExe</OutputType>
-		<TargetFramework>net8.0-windows10.0.22621.0</TargetFramework>
+		<TargetFramework>net11.0-windows10.0.26100.0</TargetFramework>
 		<TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
 		<RootNamespace>Ricochet.Robots</RootNamespace>
 		<ApplicationManifest>app.manifest</ApplicationManifest>
 		<Platforms>x86;x64;ARM64</Platforms>
 		<RuntimeIdentifiers>win-x86;win-x64;win-arm64</RuntimeIdentifiers>
-		<PublishProfile>win-$(Platform).pubxml</PublishProfile>
+		<PublishProfile Condition="Exists('Properties\PublishProfiles\win-$(Platform).pubxml')">win-$(Platform).pubxml</PublishProfile>
 		<UseWinUI>true</UseWinUI>
 		<EnableMsixTooling>true</EnableMsixTooling>
-		<SupportedOSPlatformVersion>10.0.22621.0</SupportedOSPlatformVersion>
-		<ImplicitUsings>true</ImplicitUsings>
+		<SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -25,40 +26,26 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <None Remove="Resources\ResourceDictionary.xaml" />
-	</ItemGroup>
-	
-	<ItemGroup>
 		<Using Include="CommunityToolkit.Mvvm.ComponentModel" />
 		<Using Include="CommunityToolkit.Mvvm.Input" />
-		<Using Include="Humanizer" />
 		<Using Include="Microsoft.UI" />
 		<Using Include="Microsoft.UI.Xaml" />
 		<Using Include="Microsoft.UI.Xaml.Controls" />
-		<Using Include="Microsoft.UI.Xaml.Data" />
-		<Using Include="Microsoft.UI.Xaml.Input" />
 		<Using Include="Microsoft.UI.Xaml.Media" />
 		<Using Include="Ricochet.Robots.Config" />
 		<Using Include="Ricochet.Robots.Model" />
 		<Using Include="Ricochet.Robots.View" />
 		<Using Include="Ricochet.Robots.ViewModel" />
-		<Using Include="System" />
-		<Using Include="System.Collections.Generic" />
 		<Using Include="System.Diagnostics" />
 		<Using Include="System.Drawing.Point" Alias="Point" />
-		<Using Include="System.Linq" />
-		<Using Include="System.Threading.Tasks" />
-		<Using Include="System.Timers.Timer" Alias="Timer" />
-		<Using Include="System.Windows.Input" />
 		<Using Include="Windows.UI" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.2" />
-		<PackageReference Include="CommunityToolkit.WinUI.Controls.Primitives" Version="8.0.230907" />
-		<PackageReference Include="Humanizer.Core" Version="2.14.1" />
-		<PackageReference Include="Microsoft.WindowsAppSDK" Version="1.4.230913002" />
-		<PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.22621.756" />
+		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+		<PackageReference Include="CommunityToolkit.WinUI.Controls.Primitives" Version="8.3.261208" />
+		<PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
+		<PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.9457" />
 		<Manifest Include="$(ApplicationManifest)" />
 	</ItemGroup>
 
@@ -70,11 +57,6 @@
 	<ItemGroup Condition="'$(DisableMsixProjectCapabilityAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
 		<ProjectCapability Include="Msix" />
 	</ItemGroup>
-	<ItemGroup>
-		<Content Update="Image\Moon.png">
-			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
-		</Content>
-	</ItemGroup>
 
 	<!-- 
     Defining the "HasPackageAndPublishMenuAddedByProject" property here allows the Solution 
@@ -84,7 +66,4 @@
 	<PropertyGroup Condition="'$(DisableHasPackageAndPublishMenuAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
 		<HasPackageAndPublishMenu>true</HasPackageAndPublishMenu>
 	</PropertyGroup>
-	<ItemGroup>
-	  <Resource Remove="Resources\ResourceDictionary.xaml" />
-	</ItemGroup>
 </Project>

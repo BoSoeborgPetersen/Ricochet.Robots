@@ -19,7 +19,6 @@
         <Border Width="30" Height="30" Margin="10" Visibility="{x:Bind VM.HasRobot, Mode=OneWay}" PointerReleased="{x:Bind VM.Selected}">
             <Ellipse StrokeThickness="2" Fill="{x:Bind VM.RobotColor, Mode=OneWay}" Stroke="{x:Bind VM.RobotBorderColor, Mode=OneWay}"/>
         </Border>
-        <!--<Border Background="Gray" Visibility="{x:Bind VM.IsSpecial}"/>-->
         <Border Height="8" Margin="-4, 0, -4, -4" VerticalAlignment="Bottom" Background="SaddleBrown" Visibility="{x:Bind VM.HasHWall, Mode=OneWay}"/>
         <Border Width="8" Margin="0, -4, -4, -4" HorizontalAlignment="Right" Background="SaddleBrown" Visibility="{x:Bind VM.HasVWall, Mode=OneWay}"/>
         <Border Visibility="{x:Bind VM.CanMoveLeft, Mode=OneWay}" Width="50" Height="50" PointerReleased="{x:Bind VM.MoveLeft}">

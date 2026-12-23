@@ -2,56 +2,42 @@
 
 public partial class MainVM : ObservableObject
 {
-    public GameBoardVM GameBoard { get; private set; } = new();
+    public GameBoardVM GameBoard { get; } = new();
 
-    public bool CanNewGame() => GameBoard.State == GameState.GameDone;
-
-    [RelayCommand(CanExecute = nameof(CanNewGame))]
-    public void NewGame()
+    public MainVM()
     {
-        GameBoard = new();
-        UpdateCommands();
+        // The state also changes outside of the commands, when a robot reaches the goal.
+        GameBoard.PropertyChanged += (s, e) =>
+        {
+            if (e.PropertyName == nameof(GameBoardVM.State)) UpdateCommands();
+        };
     }
+
+    [RelayCommand]
+    public void NewGame() => GameBoard.NewGame();
 
     public bool CanStartRound() => GameBoard.State == GameState.RoundReady;
 
     [RelayCommand(CanExecute = nameof(CanStartRound))]
-    public void StartRound()
-    {
-        GameBoard.StartRound();
-        UpdateCommands();
-    }
+    public void StartRound() => GameBoard.StartRound();
 
     public bool CanSkipRound() => GameBoard.State == GameState.RoundInProgress;
 
     [RelayCommand(CanExecute = nameof(CanSkipRound))]
-    public void SkipRound()
-    {
-        GameBoard.SkipRound();
-        UpdateCommands();
-    }
+    public void SkipRound() => GameBoard.SkipRound();
 
     public bool CanNewRound() => GameBoard.State == GameState.RoundDone;
 
     [RelayCommand(CanExecute = nameof(CanNewRound))]
-    public void NewRound()
-    {
-        GameBoard.NewRound();
-        UpdateCommands();
-    }
+    public void NewRound() => GameBoard.NewRound();
 
-    public bool CanResetRound() => GameBoard.State == GameState.RoundDone;
+    public bool CanResetRound() => GameBoard.State is GameState.RoundDone or GameState.GameDone;
 
     [RelayCommand(CanExecute = nameof(CanResetRound))]
-    public void ResetRound()
-    {
-        GameBoard.ResetRound();
-        UpdateCommands();
-    }
+    public void ResetRound() => GameBoard.ResetRound();
 
     private void UpdateCommands()
     {
-        NewGameCommand.NotifyCanExecuteChanged();
         StartRoundCommand.NotifyCanExecuteChanged();
         SkipRoundCommand.NotifyCanExecuteChanged();
         NewRoundCommand.NotifyCanExecuteChanged();
