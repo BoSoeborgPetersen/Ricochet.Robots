@@ -36,7 +36,6 @@ public partial class GameBoard : ObservableObject
         foreach (Goal g in Enumerable.Range(0, 4).Select(x => GenerateGoal(1, 7, 8, 14, x * 4 + 2))) Goals.Add(g);
         foreach (Goal g in Enumerable.Range(0, 4).Select(x => GenerateGoal(8, 14, 8, 14, x * 4 + 3))) Goals.Add(g);
 
-        //Walls = Enumerable.Range(0, 8).Select(x => new Wall(this, (((x / 2) - (x / 4)) % 2) + 7, (x / 4) + 7, x - (x / 2))).ToList();
         Walls = Walls.Concat(Enumerable.Range(0, 8).Select(x => new Wall(7 + (x % 2) - (((x / 4) + (1 - (x % 2))) / 2), 7 + ((x % 4) / 2) - ((3 - (x / 2)) / 3), x / 4 == 0))).ToList();
 
         foreach (Goal g in Goals)

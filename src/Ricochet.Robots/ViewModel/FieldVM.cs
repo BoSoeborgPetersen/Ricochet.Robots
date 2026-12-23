@@ -23,7 +23,6 @@ public class FieldVM(GameBoardVM _gameBoard, Field _field) : ObservableObject
         GoalSymbol == 3 ? "/Image/Triangle.gif" :
         GoalSymbol == 4 ? "/Image/RoundRainbow.png" :
         "/Image/Moon.png";
-    //public bool IsSpecial { get { return GameBoard.SpecialFields.Any(x => x == this); } }
     public bool HasHWall => GameBoard.Walls.Any(w => w.Position == Position && w.IsHorizontal);
     public bool HasVWall => GameBoard.Walls.Any(w => w.Position == Position && !w.IsHorizontal);
     public bool CanSimpleMoveLeft => !GameBoard.Walls.Any(w => w.Position == Position && !w.IsHorizontal) && !GameBoard.Robots.Any(r => r.Position == Position);

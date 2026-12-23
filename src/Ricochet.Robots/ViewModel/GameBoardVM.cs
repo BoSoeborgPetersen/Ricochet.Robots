@@ -37,13 +37,7 @@ public partial class GameBoardVM : ObservableObject
     public string TimerNowString => watch.Elapsed.Humanize(minUnit: Humanizer.Localisation.TimeUnit.Second, precision: 2, toWords: false);
 
 
-
-
-
-
     private bool RobotSelectedMutex;
-
-    //public List<RobotStartPosition> RobotStartPositions { get; private set; }
 
     public Robot SelectedRobot { get; private set; }
 
@@ -72,11 +66,6 @@ public partial class GameBoardVM : ObservableObject
         SelectedRobot = null;
     }
 
-    private void Timer_Elapsed(object sender, System.Timers.ElapsedEventArgs e)
-    {
-        throw new NotImplementedException();
-    }
-
     public void SkipRound()
     {
         EndGame();
@@ -94,7 +83,6 @@ public partial class GameBoardVM : ObservableObject
 
         GameBoard = new();
 
-        //RobotStartPositions = Robots.Select(x => new RobotStartPosition(x.Number, x.X, x.Y)).ToList();
         Robots.ForEach(r => r.SaveStartPosition());
 
         Fields = GameBoard.Fields.Select(f => new FieldVM(this, f)).ToList();
@@ -107,12 +95,8 @@ public partial class GameBoardVM : ObservableObject
         State = GameState.RoundReady;
         foreach (Robot robot in Robots)
         {
-            //RobotStartPosition robotStart = RobotStartPositions.Single(x => x.Color == robot.Color);
-
             var oldField = Field(robot.Position);
 
-            //robot.X = robotStart.X;
-            //robot.Y = robotStart.Y;
             robot.MoveToStartPosition();
 
             var newField = Field(robot.Position);
@@ -167,7 +151,6 @@ public partial class GameBoardVM : ObservableObject
         if (selectedRobot.Y != 15 && HasBelowOfField(selectedRobot.Position)) BelowOfField(selectedRobot.Position).NPC("CanMoveDown");
 
         var oldField = Field(selectedRobot.Position);
-        //Field newField = Fields.Single(x => x.X == selectedRobot.X + (_direction == 0 ? -1 : _direction == 2 ? 1 : 0) && x.Y == selectedRobot.Y + (_direction == 1 ? -1 : _direction == 3 ? 1 : 0));
 
         while (_newField != null && ((_direction == 0 && _newField.CanSimpleMoveLeft) || (_direction == 1 && _newField.CanSimpleMoveUp) || (_direction == 2 && _newField.CanSimpleMoveRight) || (_direction == 3 && _newField.CanSimpleMoveDown)))
         {
@@ -191,7 +174,6 @@ public partial class GameBoardVM : ObservableObject
                 _direction == 3 ? BelowOfField(selectedRobot.Position) :
                 null;
 
-            //Sleep(100);
             await Task.Delay(100);
         }
 
