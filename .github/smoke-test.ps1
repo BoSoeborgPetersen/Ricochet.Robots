@@ -15,7 +15,7 @@ function Wait-For($what, $condition) {
         Start-Sleep -Milliseconds 500
     }
     Save-Screenshot 'failure'
-    throw "Timed out waiting for: $what"
+    throw "Timed out waiting for: $what. Texts: $((Texts | Select-Object -First 10) -join ' | ')"
 }
 function Save-Screenshot($name) {
     $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -24,6 +24,10 @@ function Save-Screenshot($name) {
     $bitmap.Save("$Screenshots\$name.png")
 }
 function Button($name) { Find $window ([Windows.Automation.AutomationElement]::NameProperty) $name }
+function Texts {
+    $isText = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Text)
+    $window.FindAll('Descendants', $isText) | ForEach-Object { $_.Current.Name }
+}
 function Click($name) { (Button $name).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
 function Assert-Enabled([string[]]$enabled) {
     foreach ($name in 'New Game', 'Start Round', 'Skip Round', 'New Round', 'Reset Round') {
@@ -45,7 +49,8 @@ try {
 
     Click 'Start Round'
     Assert-Enabled 'New Game', 'Skip Round'
-    Assert-Text '0:02'
+    # Reading the window can take longer than a second, so accept any time after 0:00.
+    Wait-For 'the timer to run' { Texts | Where-Object { $_ -match '^\d+:\d\d$' -and $_ -ne '0:00' } } | Out-Null
     Save-Screenshot '2-in-progress'
 
     Click 'Skip Round'

@@ -29,7 +29,5 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: app
-          path: |
-            ${{ runner.temp }}\msix
-            ${{ runner.temp }}\screenshots
+          name: screenshots
+          path: ${{ runner.temp }}\screenshots
