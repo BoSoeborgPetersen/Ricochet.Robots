@@ -7,7 +7,6 @@ Add-Type -Namespace Win32 -Name Native -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr window, out Rect rect);
 [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr window, ref Rect point);
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
-[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
 [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, uint data, IntPtr extra);
 '@
@@ -27,10 +26,7 @@ function Wait-For($what, $condition) {
     throw "Timed out waiting for: $what. Texts: $((Texts | Select-Object -First 10) -join ' | ')"
 }
 function Save-Screenshot($name) {
-    $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
-    $bitmap = [Drawing.Bitmap]::new($bounds.Width, $bounds.Height)
-    [Drawing.Graphics]::FromImage($bitmap).CopyFromScreen(0, 0, 0, 0, $bitmap.Size)
-    $bitmap.Save("$Screenshots\$name.png")
+    (Get-Screen).Save("$Screenshots\$name.png")
 }
 function Button($name) { Find $window ([Windows.Automation.AutomationElement]::NameProperty) $name }
 function Texts {
@@ -49,10 +45,11 @@ function Assert-Text($text) { Wait-For "text '$text'" { Button $text } | Out-Nul
 function Get-Moves { $texts = @(Texts); [int]$texts[[Array]::IndexOf($texts, ($texts | Where-Object { $_ -like 'Moves:*' })) + 1] }
 function Click-At($x, $y) {
     [Win32.Native]::SetCursorPos($x, $y) | Out-Null
-    Start-Sleep -Milliseconds 10
+    Start-Sleep -Milliseconds 50
     [Win32.Native]::mouse_event(2, 0, 0, 0, 0)
+    Start-Sleep -Milliseconds 80
     [Win32.Native]::mouse_event(4, 0, 0, 0, 0)
-    Start-Sleep -Milliseconds 20
+    Start-Sleep -Milliseconds 50
 }
 # The game is 1275 x 810 (see MainWindow.xaml), and is shrunk and centered in the area below the buttons.
 function Get-Board {
@@ -63,27 +60,55 @@ function Get-Board {
     $scale = [Math]::Min(1.0, [Math]::Min($rect.Right / 1275.0, $height / 810.0))
     @{ Left = $origin.Left + ($rect.Right - 1275 * $scale) / 2 + 5 * $scale; Top = $top + ($height - 810 * $scale) / 2 + 5 * $scale; Field = 50 * $scale }
 }
+function Get-Screen {
+    $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $bitmap = [Drawing.Bitmap]::new($bounds.Width, $bounds.Height)
+    [Drawing.Graphics]::FromImage($bitmap).CopyFromScreen(0, 0, 0, 0, $bitmap.Size)
+    $bitmap
+}
+# UI Automation does not show the robots, so look for fields with a bright color in the middle and a gray corner (goals are bright there too).
+function Find-Robots($board) {
+    $screen = Get-Screen
+    foreach ($row in 0..15) {
+        foreach ($column in 0..15) {
+            $x = [int]($board.Left + ($column + 0.5) * $board.Field); $y = [int]($board.Top + ($row + 0.5) * $board.Field); $corner = [int](0.36 * $board.Field)
+            if ($screen.GetPixel($x, $y).GetSaturation() -gt 0.9 -and $screen.GetPixel($x + $corner, $y + $corner).GetSaturation() -lt 0.3) { @{ X = $x; Y = $y } }
+        }
+    }
+}
+# The number of pixels that differ between two screenshots around a point.
+function Compare-Field($before, $after, $x, $y) {
+    $changed = 0
+    foreach ($dx in -12..12) { foreach ($dy in -12..12) { if ($before.GetPixel($x + $dx, $y + $dy) -ne $after.GetPixel($x + $dx, $y + $dy)) { $changed++ } } }
+    $changed
+}
 function Move-AnyRobot {
-    # The robots cannot be found through UI Automation, so click every field, and then where its arrows would be.
     [Win32.Native]::SetForegroundWindow($app.MainWindowHandle) | Out-Null
     $board = Get-Board
-    foreach ($y in 0..15) {
-        foreach ($x in 0..15) {
-            foreach ($offset in (0, 0), (-1, 0), (0, -1), (1, 0), (0, 1)) {
-                $column = $x + $offset[0]; $row = $y + $offset[1]
-                if ($column -lt 0 -or $row -lt 0 -or $column -gt 15 -or $row -gt 15) { continue }
-                Click-At ($board.Left + ($column + 0.5) * $board.Field) ($board.Top + ($row + 0.5) * $board.Field)
-                # Give the arrows time to appear.
-                if ($offset[0] -eq 0 -and $offset[1] -eq 0) { Start-Sleep -Milliseconds 150 }
-            }
+    $robots = @(Find-Robots $board)
+    $report = @()
+    foreach ($robot in $robots) {
+        $before = Get-Screen
+        Click-At $robot.X $robot.Y
+        Start-Sleep 1
+        $after = Get-Screen
+        foreach ($offset in (-1, 0), (0, -1), (1, 0), (0, 1)) {
+            $x = [int]($robot.X + $offset[0] * $board.Field); $y = [int]($robot.Y + $offset[1] * $board.Field)
+            if ($x -lt $board.Left -or $y -lt $board.Top -or $x -gt $board.Left + 16 * $board.Field -or $y -gt $board.Top + 16 * $board.Field) { continue }
+            $changed = Compare-Field $before $after $x $y
+            $report += "($($robot.X),$($robot.Y)) $($offset -join ','): $changed"
+            if ($changed -lt 20) { continue }
+
+            # There is an arrow, so clicking it must move the robot.
+            Save-Screenshot '2-arrows'
+            Click-At $x $y
+            Start-Sleep 3
+            if ((Get-Moves) -ne 1) { Save-Screenshot 'failure'; throw "Clicking the arrow at $x,$y did not move the robot. Changed pixels: $($report -join '; ')" }
+            return
         }
-        Start-Sleep 2
-        if ((Get-Moves) -gt 0) { return }
     }
     Save-Screenshot 'failure'
-    $under = [Windows.Automation.AutomationElement]::FromPoint([Windows.Point]::new($board.Left + 8 * $board.Field, $board.Top + 4 * $board.Field)).Current
-    $inFront = [Win32.Native]::GetForegroundWindow() -eq $app.MainWindowHandle
-    throw "No robot could be moved with the mouse. Board: $($board.Left), $($board.Top), field $($board.Field). Window: $($window.Current.BoundingRectangle), in front: $inFront. On the board: '$($under.Name)' $($under.ClassName) of process $($under.ProcessId), app is $($app.Id). Texts: $((Texts | Select-Object -Last 6) -join ' | ')"
+    throw "No arrows appeared after clicking the robots. Changed pixels: $($report -join '; '). Found $($robots.Count) robots. Board: $($board.Left), $($board.Top), field $($board.Field). Window: $($window.Current.BoundingRectangle)"
 }
 function Assert-Visible($name) {
     $text = (Button $name).Current
@@ -106,7 +131,7 @@ try {
     # Reading the window can take longer than a second, so accept any time after 0:00.
     Wait-For 'the timer to run' { Texts | Where-Object { $_ -match '^\d+:\d\d$' -and $_ -ne '0:00' } } | Out-Null
     Move-AnyRobot
-    Save-Screenshot '2-in-progress'
+    Save-Screenshot '3-moved'
 
     # The round is already over if the robot happened to reach the goal.
     if ((Button 'Skip Round').Current.IsEnabled) { Click 'Skip Round' }
@@ -120,12 +145,12 @@ try {
     Click 'New Game'
     Assert-Text 'Ready (1/17)'
     Start-Sleep 1
-    Save-Screenshot '3-new-game'
+    Save-Screenshot '4-new-game'
 
     $window.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).SetWindowVisualState('Normal')
     $window.GetCurrentPattern([Windows.Automation.TransformPattern]::Pattern).Resize(800, 560)
     Start-Sleep 2
-    Save-Screenshot '4-small-window'
+    Save-Screenshot '5-small-window'
     Assert-Visible 'Ready (1/17)'
     Assert-Visible (Texts | Where-Object { $_ -like '*Ricochet Robots is a*' } | Select-Object -First 1)
     Write-Output '::notice::The app started and followed the game.'
