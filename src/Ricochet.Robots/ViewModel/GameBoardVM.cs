@@ -8,17 +8,17 @@ public partial class GameBoardVM : ObservableObject
     [NotifyPropertyChangedFor(nameof(StateInProgress))]
     [NotifyPropertyChangedFor(nameof(StateNotInProgress))]
     [NotifyPropertyChangedFor(nameof(StateString))]
-    private GameState state;
+    public partial GameState State { get; private set; }
     public bool StateInProgress => State == GameState.RoundInProgress;
     public bool StateNotInProgress => !StateInProgress;
     public string StateString => State == GameState.RoundReady ? "Ready" : State == GameState.RoundDone ? "Round Done" : State == GameState.GameDone ? "Game Done" : "";
 
-    public FieldVM Field(int x, int y) => x < 0 || y < 0 || x >= GameBoard.Size || y >= GameBoard.Size ? null : Fields[x + y * GameBoard.Size];
-    public FieldVM Field(Point p) => Field(p.X, p.Y);
-    public FieldVM LeftOfField(Point p) => Field(p.X - 1, p.Y);
-    public FieldVM AboveOfField(Point p) => Field(p.X, p.Y - 1);
-    public FieldVM RightOfField(Point p) => Field(p.X + 1, p.Y);
-    public FieldVM BelowOfField(Point p) => Field(p.X, p.Y + 1);
+    public FieldVM? Field(int x, int y) => x < 0 || y < 0 || x >= GameBoard.Size || y >= GameBoard.Size ? null : Fields[x + y * GameBoard.Size];
+    public FieldVM? Field(Point p) => Field(p.X, p.Y);
+    public FieldVM? LeftOfField(Point p) => Field(p.X - 1, p.Y);
+    public FieldVM? AboveOfField(Point p) => Field(p.X, p.Y - 1);
+    public FieldVM? RightOfField(Point p) => Field(p.X + 1, p.Y);
+    public FieldVM? BelowOfField(Point p) => Field(p.X, p.Y + 1);
 
     // The fields are the same for every board, so the view models (and their views) are reused between rounds.
     public List<FieldVM> Fields { get; }
@@ -28,15 +28,15 @@ public partial class GameBoardVM : ObservableObject
     public List<Wall> Walls => GameBoard.Walls;
 
     [ObservableProperty]
-    private int counter;
+    public partial int Counter { get; private set; }
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly Stopwatch watch = new();
     public string TimerNowString => $"{(int)watch.Elapsed.TotalMinutes}:{watch.Elapsed.Seconds:00}";
 
     // Set while a robot is sliding.
-    private CancellationTokenSource currentMove;
+    private CancellationTokenSource? currentMove;
 
-    public Robot SelectedRobot { get; private set; }
+    public Robot? SelectedRobot { get; private set; }
 
     public Color CurrentGoalColor => CurrentGoal.GoalColor;
     public string CurrentGoalSymbolPath => CurrentGoal.SymbolPath;
@@ -79,7 +79,7 @@ public partial class GameBoardVM : ObservableObject
         var changedFields = Robots.Select(r => r.Position).ToList();
         Robots.ForEach(r => r.MoveToStartPosition());
         changedFields.AddRange(Robots.Select(r => r.Position));
-        foreach (var position in changedFields.Distinct()) Field(position).NPC_Robot();
+        foreach (var position in changedFields.Distinct()) Field(position)?.NPC_Robot();
     }
 
     public void RobotSelected(FieldVM field)
@@ -89,7 +89,7 @@ public partial class GameBoardVM : ObservableObject
         SelectRobot(Robots.SingleOrDefault(r => r.Position == field.Position));
     }
 
-    public async void RobotDirectionSelected(FieldVM newField, int direction)
+    public async void RobotDirectionSelected(FieldVM? newField, int direction)
     {
         if (!StateInProgress || SelectedRobot is not { } robot) return;
 
@@ -104,7 +104,7 @@ public partial class GameBoardVM : ObservableObject
                 var oldField = Field(robot.Position);
                 robot.X = newField.X;
                 robot.Y = newField.Y;
-                oldField.NPC_Robot();
+                oldField?.NPC_Robot();
                 newField.NPC_Robot();
 
                 newField =
@@ -146,7 +146,7 @@ public partial class GameBoardVM : ObservableObject
         OnPropertyChanged(nameof(TimerNowString));
     }
 
-    private void SelectRobot(Robot robot)
+    private void SelectRobot(Robot? robot)
     {
         var previousRobot = SelectedRobot;
         SelectedRobot = robot;

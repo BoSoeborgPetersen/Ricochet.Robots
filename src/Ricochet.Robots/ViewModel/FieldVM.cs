@@ -1,6 +1,6 @@
 ﻿namespace Ricochet.Robots.ViewModel;
 
-public class FieldVM(GameBoardVM _gameBoard, Field _field) : ObservableObject
+public partial class FieldVM(GameBoardVM _gameBoard, Field _field) : ObservableObject
 {
     private readonly GameBoardVM GameBoard = _gameBoard;
     public int X { get; } = _field.X;
