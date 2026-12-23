@@ -7,7 +7,7 @@ public record Goal(int X, int Y, int SymbolNumber)
     public Point Position => new(X, Y);
 
     public bool IsForAnyRobot => SymbolNumber == AnyRobotSymbolNumber;
-    public Color GoalColor => AppConfig.GoalColors[IsForAnyRobot ? 4 : SymbolNumber % 4];
+    public PieceColor GoalColor => AppConfig.GoalColors[IsForAnyRobot ? 4 : SymbolNumber % 4];
     public int Symbol => SymbolNumber / 4;
     public string SymbolPath => Symbol switch
     {

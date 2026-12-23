@@ -2,6 +2,14 @@
 param([string]$Exe, [string]$Screenshots)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms
+Add-Type -Namespace Win32 -Name Native -MemberDefinition @'
+[StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
+[DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr window, out Rect rect);
+[DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr window, ref Rect point);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, uint data, IntPtr extra);
+'@
 New-Item -ItemType Directory -Force $Screenshots | Out-Null
 
 function Find($root, $property, $value) {
@@ -37,6 +45,47 @@ function Assert-Enabled([string[]]$enabled) {
 }
 function Assert-Text($text) { Wait-For "text '$text'" { Button $text } | Out-Null }
 
+function Get-Moves { $texts = @(Texts); [int]$texts[[Array]::IndexOf($texts, ($texts | Where-Object { $_ -like 'Moves:*' })) + 1] }
+function Click-At($x, $y) {
+    [Win32.Native]::SetCursorPos($x, $y) | Out-Null
+    Start-Sleep -Milliseconds 10
+    [Win32.Native]::mouse_event(2, 0, 0, 0, 0)
+    [Win32.Native]::mouse_event(4, 0, 0, 0, 0)
+    Start-Sleep -Milliseconds 20
+}
+# The game is 1275 x 810 (see MainWindow.xaml), and is shrunk and centered in the area below the buttons.
+function Get-Board {
+    $rect = [Win32.Native+Rect]::new(); [Win32.Native]::GetClientRect($app.MainWindowHandle, [ref]$rect) | Out-Null
+    $origin = [Win32.Native+Rect]::new(); [Win32.Native]::ClientToScreen($app.MainWindowHandle, [ref]$origin) | Out-Null
+    $top = (Button 'Start Round').Current.BoundingRectangle.Bottom
+    $height = $origin.Top + $rect.Bottom - $top
+    $scale = [Math]::Min(1, [Math]::Min($rect.Right / 1275, $height / 810))
+    @{ Left = $origin.Left + ($rect.Right - 1275 * $scale) / 2 + 5 * $scale; Top = $top + ($height - 810 * $scale) / 2 + 5 * $scale; Field = 50 * $scale }
+}
+function Move-AnyRobot {
+    # The robots cannot be found through UI Automation, so click every field, and then where its arrows would be.
+    [Win32.Native]::SetForegroundWindow($app.MainWindowHandle) | Out-Null
+    $board = Get-Board
+    foreach ($y in 0..15) {
+        foreach ($x in 0..15) {
+            foreach ($offset in (0, 0), (-1, 0), (0, -1), (1, 0), (0, 1)) {
+                $column = $x + $offset[0]; $row = $y + $offset[1]
+                if ($column -lt 0 -or $row -lt 0 -or $column -gt 15 -or $row -gt 15) { continue }
+                Click-At ($board.Left + ($column + 0.5) * $board.Field) ($board.Top + ($row + 0.5) * $board.Field)
+            }
+        }
+        Start-Sleep 2
+        if ((Get-Moves) -gt 0) { return }
+    }
+    Save-Screenshot 'failure'
+    throw 'No robot could be moved with the mouse'
+}
+function Assert-Visible($name) {
+    $text = (Button $name).Current
+    $visible = $window.Current.BoundingRectangle
+    if ($text.IsOffscreen -or !$visible.Contains($text.BoundingRectangle)) { throw "'$name' is not inside the window: $($text.BoundingRectangle) in $visible" }
+}
+
 $app = Start-Process $Exe -PassThru
 try {
     $window = Wait-For 'the main window' { $app.Refresh(); if ($app.MainWindowHandle -ne 0) { [Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle) } }
@@ -51,9 +100,11 @@ try {
     Assert-Enabled 'New Game', 'Skip Round'
     # Reading the window can take longer than a second, so accept any time after 0:00.
     Wait-For 'the timer to run' { Texts | Where-Object { $_ -match '^\d+:\d\d$' -and $_ -ne '0:00' } } | Out-Null
+    Move-AnyRobot
     Save-Screenshot '2-in-progress'
 
-    Click 'Skip Round'
+    # The round is already over if the robot happened to reach the goal.
+    if ((Button 'Skip Round').Current.IsEnabled) { Click 'Skip Round' }
     Assert-Text 'Round Done'
     Assert-Enabled 'New Game', 'New Round', 'Reset Round'
 
@@ -65,6 +116,13 @@ try {
     Assert-Text 'Ready (1/17)'
     Start-Sleep 1
     Save-Screenshot '3-new-game'
+
+    $window.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).SetWindowVisualState('Normal')
+    $window.GetCurrentPattern([Windows.Automation.TransformPattern]::Pattern).Resize(800, 560)
+    Start-Sleep 2
+    Save-Screenshot '4-small-window'
+    Assert-Visible 'Ready (1/17)'
+    Assert-Visible (Texts | Where-Object { $_ -like '*Ricochet Robots is a*' } | Select-Object -First 1)
     Write-Output '::notice::The app started and followed the game.'
 }
 catch { Write-Output "::error::$_"; exit 1 }

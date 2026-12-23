@@ -7,7 +7,7 @@ public record Robot(int Number)
     public Point Position => new(X, Y);
     public Point StartPosition { get; private set; }
 
-    public Color Color => AppConfig.RobotColors[Number];
+    public PieceColor Color => AppConfig.RobotColors[Number];
 
     public void NewPosition()
     {
