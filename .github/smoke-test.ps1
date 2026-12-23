@@ -60,7 +60,7 @@ function Get-Board {
     $origin = [Win32.Native+Rect]::new(); [Win32.Native]::ClientToScreen($app.MainWindowHandle, [ref]$origin) | Out-Null
     $top = (Button 'Start Round').Current.BoundingRectangle.Bottom
     $height = $origin.Top + $rect.Bottom - $top
-    $scale = [Math]::Min(1, [Math]::Min($rect.Right / 1275, $height / 810))
+    $scale = [Math]::Min(1.0, [Math]::Min($rect.Right / 1275.0, $height / 810.0))
     @{ Left = $origin.Left + ($rect.Right - 1275 * $scale) / 2 + 5 * $scale; Top = $top + ($height - 810 * $scale) / 2 + 5 * $scale; Field = 50 * $scale }
 }
 function Move-AnyRobot {
