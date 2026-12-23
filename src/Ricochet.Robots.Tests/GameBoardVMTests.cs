@@ -105,6 +105,44 @@ public class GameBoardVMTests
     }
 
     [TestMethod]
+    public async Task RobotsCanBeSelectedByColorAndMoved()
+    {
+        PlaceRobots(2, 13);
+        vm.RobotSelected(PieceColor.Blue);
+        Assert.IsNull(vm.SelectedRobot, "The round has not started");
+        vm.StartRound();
+
+        foreach (var robot in vm.Robots)
+        {
+            vm.RobotSelected(robot.Color);
+            Assert.AreSame(robot, vm.SelectedRobot);
+        }
+        await vm.MoveSelectedRobot(Down);
+
+        Assert.AreEqual(15, vm.Robots[4].Y);
+        Assert.AreEqual(1, vm.Counter);
+    }
+
+    [TestMethod]
+    [DataRow(Left)]
+    [DataRow(Down)]
+    public async Task MovingABlockedRobotDoesNotCount(int direction)
+    {
+        var robot = PlaceRobots(3, 13);
+        vm.Walls.Add(new Wall(2, 13, false));
+        vm.Walls.Add(new Wall(3, 13, true));
+        vm.StartRound();
+        await vm.MoveSelectedRobot(direction);
+        vm.RobotSelected(robot.Color);
+
+        await vm.MoveSelectedRobot(direction);
+
+        Assert.AreEqual(new Point(3, 13), robot.Position);
+        Assert.AreEqual(0, vm.Counter);
+        Assert.AreSame(robot, vm.SelectedRobot);
+    }
+
+    [TestMethod]
     public async Task SecondClickOnAnArrowIsIgnored()
     {
         var robot = PlaceRobots(12, 13);

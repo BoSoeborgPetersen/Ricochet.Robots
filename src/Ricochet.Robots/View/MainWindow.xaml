@@ -3,7 +3,18 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:v="using:Ricochet.Robots.View"
         Title="Ricochet Robots">
-    <Grid RowDefinitions="auto, *">
+    <Grid RowDefinitions="auto, *" KeyboardAcceleratorPlacementMode="Hidden">
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Key="P" Invoked="RobotKeyPressed"/>
+            <KeyboardAccelerator Key="B" Invoked="RobotKeyPressed"/>
+            <KeyboardAccelerator Key="G" Invoked="RobotKeyPressed"/>
+            <KeyboardAccelerator Key="Y" Invoked="RobotKeyPressed"/>
+            <KeyboardAccelerator Key="R" Invoked="RobotKeyPressed"/>
+            <KeyboardAccelerator Key="Left" Invoked="ArrowKeyPressed"/>
+            <KeyboardAccelerator Key="Up" Invoked="ArrowKeyPressed"/>
+            <KeyboardAccelerator Key="Right" Invoked="ArrowKeyPressed"/>
+            <KeyboardAccelerator Key="Down" Invoked="ArrowKeyPressed"/>
+        </Grid.KeyboardAccelerators>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
             <Button Content="New Game" Command="{x:Bind VM.NewGameCommand, Mode=OneWay}"/>
             <Button Content="Start Round" Command="{x:Bind VM.StartRoundCommand, Mode=OneWay}"/>
@@ -29,7 +40,8 @@
                             2. The current goal is revealed in the middle of the game board.<LineBreak/>
                             3. Move the robots to get the right robot to the goal (same color). Any robot can go to the rainbow goal.<LineBreak/>
                             4. Continue with a new round, until all 17 goals have been played.<LineBreak/>
-                            Robots are moved by clicking on them and then clicking one of the arrows that are then shown.
+                            Robots are moved by clicking on them and then clicking one of the arrows that are then shown.<LineBreak/>
+                            With the keyboard, press P, B, G, Y or R to select the robot of that color, and then an arrow key.
                             </TextBlock>
                         </Grid>
                     </Grid>

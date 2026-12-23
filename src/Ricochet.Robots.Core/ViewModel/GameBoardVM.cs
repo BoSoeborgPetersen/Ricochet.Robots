@@ -110,6 +110,21 @@ public partial class GameBoardVM : ObservableObject
         SelectRobot(Robots.SingleOrDefault(r => r.Position == field.Position));
     }
 
+    public void RobotSelected(PieceColor color) => RobotSelected(Field(Robots.Single(r => r.Color == color).Position)!);
+
+    /// <summary>Moves the selected robot, if there is an arrow in that direction.</summary>
+    public async Task MoveSelectedRobot(int direction)
+    {
+        if (SelectedRobot is not { } robot) return;
+
+        var field =
+            direction == 0 ? LeftOfField(robot.Position) :
+            direction == 1 ? AboveOfField(robot.Position) :
+            direction == 2 ? RightOfField(robot.Position) :
+            BelowOfField(robot.Position);
+        if (field != null && (field.CanMoveLeft || field.CanMoveUp || field.CanMoveRight || field.CanMoveDown)) await RobotDirectionSelected(field, direction);
+    }
+
     public async Task RobotDirectionSelected(FieldVM? newField, int direction)
     {
         if (!StateInProgress || SelectedRobot is not { } robot) return;
