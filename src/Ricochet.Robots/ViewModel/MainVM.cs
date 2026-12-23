@@ -14,7 +14,7 @@ public partial class MainVM : ObservableObject
     }
 
     [RelayCommand]
-    public void NewGame() => GameBoard.NewRound();
+    public void NewGame() => GameBoard.NewGame();
 
     public bool CanStartRound() => GameBoard.State == GameState.RoundReady;
 
@@ -31,7 +31,7 @@ public partial class MainVM : ObservableObject
     [RelayCommand(CanExecute = nameof(CanNewRound))]
     public void NewRound() => GameBoard.NewRound();
 
-    public bool CanResetRound() => GameBoard.State == GameState.RoundDone;
+    public bool CanResetRound() => GameBoard.State is GameState.RoundDone or GameState.GameDone;
 
     [RelayCommand(CanExecute = nameof(CanResetRound))]
     public void ResetRound() => GameBoard.ResetRound();

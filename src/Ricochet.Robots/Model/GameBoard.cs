@@ -6,8 +6,11 @@ public class GameBoard
 
     public List<Field> Fields { get; } = Enumerable.Range(0, Size).SelectMany(y => Enumerable.Range(0, Size).Select(x => new Field(x, y))).ToList();
     public List<Field> CenterFields { get; }
-    public Goal CurrentGoal { get; }
+    public Goal CurrentGoal { get; private set; }
     public List<Goal> Goals { get; }
+    private readonly List<Goal> remainingGoals;
+    public bool HasRemainingGoals => remainingGoals.Count > 0;
+    public int RoundNumber => Goals.Count - remainingGoals.Count;
     public List<Robot> Robots { get; }
     public List<Wall> Walls { get; }
 
@@ -44,9 +47,23 @@ public class GameBoard
             if (i == 3 || i == 2) Walls.Add(new Wall(g.X, g.Y, true));
         }
 
-        CurrentGoal = Goals[Random.Shared.Next(Goals.Count)];
+        remainingGoals = [.. Goals];
+        CurrentGoal = TakeRemainingGoal();
 
         CheckRobotPositions();
+    }
+
+    public void NextGoal() => CurrentGoal = TakeRemainingGoal();
+
+    private Goal TakeRemainingGoal()
+    {
+        // Avoid goals that a robot is already on, unless there are no others left.
+        var candidates = remainingGoals.Where(g => !Robots.Any(g.IsReachedBy)).ToList();
+        if (candidates.Count == 0) candidates = remainingGoals;
+
+        var goal = candidates[Random.Shared.Next(candidates.Count)];
+        remainingGoals.Remove(goal);
+        return goal;
     }
 
     private List<Goal> GenerateGoals()

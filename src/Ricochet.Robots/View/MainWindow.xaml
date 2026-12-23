@@ -27,6 +27,7 @@
                         1. Start the game in the main menu.<LineBreak/>
                         2. The current goal is revealed in the middle of the game board.<LineBreak/>
                         3. Move the robots to get the right robot to the goal (same color).<LineBreak/>
+                        4. Continue with a new round, until all 17 goals have been played.<LineBreak/>
                         Robots are moved by clicking on them and then clicking one of the arrows that are then shown.
                         </TextBlock>
                     </Grid>

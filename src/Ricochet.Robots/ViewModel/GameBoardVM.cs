@@ -11,7 +11,7 @@ public partial class GameBoardVM : ObservableObject
     public partial GameState State { get; private set; }
     public bool StateInProgress => State == GameState.RoundInProgress;
     public bool StateNotInProgress => !StateInProgress;
-    public string StateString => State == GameState.RoundReady ? "Ready" : State == GameState.RoundDone ? "Round Done" : State == GameState.GameDone ? "Game Done" : "";
+    public string StateString => State == GameState.RoundReady ? $"Ready ({GameBoard.RoundNumber}/{Goals.Count})" : State == GameState.RoundDone ? "Round Done" : State == GameState.GameDone ? "Game Done" : "";
 
     public FieldVM? Field(int x, int y) => x < 0 || y < 0 || x >= GameBoard.Size || y >= GameBoard.Size ? null : Fields[x + y * GameBoard.Size];
     public FieldVM? Field(Point p) => Field(p.X, p.Y);
@@ -55,16 +55,31 @@ public partial class GameBoardVM : ObservableObject
         watch.Start();
     }
 
-    public void SkipRound() => EndRound(GameState.RoundDone);
+    public void SkipRound() => FinishRound();
 
+    /// <summary>Starts over on a new board.</summary>
+    public void NewGame()
+    {
+        GameBoard = new();
+        PrepareRound();
+    }
+
+    /// <summary>Continues on the same board with the next goal. The robots stay where they are.</summary>
     public void NewRound()
+    {
+        if (!GameBoard.HasRemainingGoals) return;
+
+        GameBoard.NextGoal();
+        PrepareRound();
+    }
+
+    private void PrepareRound()
     {
         EndRound(GameState.RoundReady);
         ResetScore();
-
-        GameBoard = new();
         Robots.ForEach(r => r.SaveStartPosition());
 
+        OnPropertyChanged(nameof(StateString));
         OnPropertyChanged(nameof(CurrentGoalColor));
         OnPropertyChanged(nameof(CurrentGoalSymbolPath));
         foreach (var field in Fields) field.NPC_All();
@@ -125,8 +140,11 @@ public partial class GameBoardVM : ObservableObject
 
         currentMove = null;
         Counter++;
-        if (CurrentGoal.IsReachedBy(robot)) EndRound(GameState.RoundDone);
+        if (CurrentGoal.IsReachedBy(robot)) FinishRound();
     }
+
+    // The game is done when all goals have been played.
+    private void FinishRound() => EndRound(GameBoard.HasRemainingGoals ? GameState.RoundDone : GameState.GameDone);
 
     private void EndRound(GameState newState)
     {
