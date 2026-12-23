@@ -29,7 +29,7 @@ public partial class GameBoardVM : ObservableObject
 
     [ObservableProperty]
     public partial int Counter { get; private set; }
-    private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private PeriodicTimer? timer;
     private readonly Stopwatch watch = new();
     public string TimerNowString => $"{(int)watch.Elapsed.TotalMinutes}:{watch.Elapsed.Seconds:00}";
 
@@ -38,21 +38,27 @@ public partial class GameBoardVM : ObservableObject
 
     public Robot? SelectedRobot { get; private set; }
 
-    public Color CurrentGoalColor => CurrentGoal.GoalColor;
+    public PieceColor CurrentGoalColor => CurrentGoal.GoalColor;
     public string CurrentGoalSymbolPath => CurrentGoal.SymbolPath;
 
     public GameBoardVM()
     {
         Fields = GameBoard.Fields.Select(f => new FieldVM(this, f)).ToList();
-        timer.Tick += (s, e) => OnPropertyChanged(nameof(TimerNowString));
         Robots.ForEach(r => r.SaveStartPosition());
     }
 
     public void StartRound()
     {
         State = GameState.RoundInProgress;
-        timer.Start();
         watch.Start();
+        timer = new(TimeSpan.FromSeconds(1));
+        UpdateTime(timer);
+    }
+
+    private async void UpdateTime(PeriodicTimer runningTimer)
+    {
+        // Stops when the timer is disposed.
+        while (await runningTimer.WaitForNextTickAsync()) OnPropertyChanged(nameof(TimerNowString));
     }
 
     public void SkipRound() => FinishRound();
@@ -104,7 +110,7 @@ public partial class GameBoardVM : ObservableObject
         SelectRobot(Robots.SingleOrDefault(r => r.Position == field.Position));
     }
 
-    public async void RobotDirectionSelected(FieldVM? newField, int direction)
+    public async Task RobotDirectionSelected(FieldVM? newField, int direction)
     {
         if (!StateInProgress || SelectedRobot is not { } robot) return;
 
@@ -150,7 +156,7 @@ public partial class GameBoardVM : ObservableObject
     {
         currentMove?.Cancel();
         currentMove = null;
-        timer.Stop();
+        timer?.Dispose();
         watch.Stop();
         SelectRobot(null);
         State = newState;

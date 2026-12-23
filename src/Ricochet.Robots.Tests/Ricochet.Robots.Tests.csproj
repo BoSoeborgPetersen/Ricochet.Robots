@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+		<Using Include="Ricochet.Robots.Model" />
+		<Using Include="Ricochet.Robots.ViewModel" />
+		<Using Include="System.Drawing.Point" Alias="Point" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="MSTest" Version="4.5.3" />
+		<ProjectReference Include="..\Ricochet.Robots.Core\Ricochet.Robots.Core.csproj" />
+	</ItemGroup>
+</Project>

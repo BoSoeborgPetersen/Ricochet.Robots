@@ -26,27 +26,24 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<Using Include="CommunityToolkit.Mvvm.ComponentModel" />
-		<Using Include="CommunityToolkit.Mvvm.Input" />
 		<Using Include="Microsoft.UI" />
 		<Using Include="Microsoft.UI.Xaml" />
 		<Using Include="Microsoft.UI.Xaml.Controls" />
 		<Using Include="Microsoft.UI.Xaml.Media" />
-		<Using Include="Ricochet.Robots.Config" />
 		<Using Include="Ricochet.Robots.Model" />
 		<Using Include="Ricochet.Robots.View" />
 		<Using Include="Ricochet.Robots.ViewModel" />
-		<Using Include="System.Diagnostics" />
-		<Using Include="System.Drawing.Point" Alias="Point" />
-		<Using Include="Windows.UI" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
 		<PackageReference Include="CommunityToolkit.WinUI.Controls.Primitives" Version="8.3.261208" />
 		<PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
 		<PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.9457" />
 		<Manifest Include="$(ApplicationManifest)" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Ricochet.Robots.Core\Ricochet.Robots.Core.csproj" />
 	</ItemGroup>
 
 	<!-- 

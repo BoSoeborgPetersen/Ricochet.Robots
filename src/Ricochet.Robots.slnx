@@ -4,6 +4,8 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
+  <Project Path="Ricochet.Robots.Core/Ricochet.Robots.Core.csproj" />
+  <Project Path="Ricochet.Robots.Tests/Ricochet.Robots.Tests.csproj" />
   <Project Path="Ricochet.Robots/Ricochet.Robots.csproj">
     <Platform Solution="*|ARM64" Project="ARM64" />
     <Platform Solution="*|x64" Project="x64" />
