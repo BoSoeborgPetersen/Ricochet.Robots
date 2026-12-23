@@ -26,6 +26,10 @@ jobs:
       - name: Build an unpackaged app
         run: dotnet build $env:PROJECT -c Release -r win-x64 -p:Platform=x64 -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true -o ${{ runner.temp }}\app
 
+      # The game always uses light mode, as its images are made for that.
+      - name: Turn on dark mode in Windows
+        run: Set-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize AppsUseLightTheme 0
+
       - name: Start the app and play a round
         run: .github/smoke-test.ps1 -Exe ${{ runner.temp }}\app\Ricochet.Robots.exe -Screenshots ${{ runner.temp }}\screenshots
 

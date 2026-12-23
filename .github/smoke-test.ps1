@@ -134,23 +134,47 @@ try {
     Save-Screenshot '3-moved'
 
     # The round is already over if the robot happened to reach the goal.
+    if ((Button 'Skip Round').Current.IsEnabled) {
+        # Only the first arrow key that is not blocked moves the robot, as it is not selected after that.
+        $moves = Get-Moves
+        [Windows.Forms.SendKeys]::SendWait('b{LEFT}{UP}{RIGHT}{DOWN}')
+        Start-Sleep 3
+        if ((Get-Moves) -ne $moves + 1) { Save-Screenshot 'failure'; throw "Moving a robot with the keyboard changed the moves from $moves to $(Get-Moves)" }
+        Save-Screenshot '4-moved-with-keyboard'
+    }
+
     if ((Button 'Skip Round').Current.IsEnabled) { Click 'Skip Round' }
     Assert-Text 'Round Done'
     Assert-Enabled 'New Game', 'New Round', 'Reset Round'
+    Save-Screenshot '5-round-done'
 
     Click 'New Round'
     Assert-Text 'Ready (2/17)'
     Assert-Enabled 'New Game', 'Start Round'
 
+    # Skip the rest of the rounds. Finding a button is slow, so do it only once.
+    $buttons = @{}
+    foreach ($name in 'Start Round', 'Skip Round', 'New Round') { $buttons[$name] = Button $name }
+    foreach ($round in 2..17) {
+        foreach ($name in 'New Round', 'Start Round', 'Skip Round') {
+            if ($round -eq 2 -and $name -eq 'New Round') { continue }
+            Wait-For "'$name' in round $round" { $buttons[$name].Current.IsEnabled } | Out-Null
+            $buttons[$name].GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+        }
+    }
+    Assert-Text 'Game Done'
+    Assert-Enabled 'New Game', 'Reset Round'
+    Save-Screenshot '6-game-done'
+
     Click 'New Game'
     Assert-Text 'Ready (1/17)'
     Start-Sleep 1
-    Save-Screenshot '4-new-game'
+    Save-Screenshot '7-new-game'
 
     $window.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).SetWindowVisualState('Normal')
     $window.GetCurrentPattern([Windows.Automation.TransformPattern]::Pattern).Resize(800, 560)
     Start-Sleep 2
-    Save-Screenshot '5-small-window'
+    Save-Screenshot '8-small-window'
     Assert-Visible 'Ready (1/17)'
     Assert-Visible (Texts | Where-Object { $_ -like '*Ricochet Robots is a*' } | Select-Object -First 1)
     Write-Output '::notice::The app started and followed the game.'

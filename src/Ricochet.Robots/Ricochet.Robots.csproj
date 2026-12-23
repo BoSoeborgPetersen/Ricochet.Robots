@@ -33,6 +33,8 @@
 		<Using Include="Ricochet.Robots.Model" />
 		<Using Include="Ricochet.Robots.View" />
 		<Using Include="Ricochet.Robots.ViewModel" />
+		<Using Include="Microsoft.UI.Xaml.Input" />
+		<Using Include="Windows.System" />
 	</ItemGroup>
 
 	<ItemGroup>
