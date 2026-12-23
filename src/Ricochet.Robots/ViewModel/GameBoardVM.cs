@@ -2,7 +2,7 @@
 
 public partial class GameBoardVM : ObservableObject
 {
-    private GameBoard GameBoard;
+    private GameBoard GameBoard = new();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StateInProgress))]
@@ -13,47 +13,39 @@ public partial class GameBoardVM : ObservableObject
     public bool StateNotInProgress => !StateInProgress;
     public string StateString => State == GameState.RoundReady ? "Ready" : State == GameState.RoundDone ? "Round Done" : State == GameState.GameDone ? "Game Done" : "";
 
-    public FieldVM Field(int x, int y) => x < 0 || y < 0 || x >= 16 || y >= 16 ? null : Fields[x + y * 16];
+    public FieldVM Field(int x, int y) => x < 0 || y < 0 || x >= GameBoard.Size || y >= GameBoard.Size ? null : Fields[x + y * GameBoard.Size];
     public FieldVM Field(Point p) => Field(p.X, p.Y);
     public FieldVM LeftOfField(Point p) => Field(p.X - 1, p.Y);
     public FieldVM AboveOfField(Point p) => Field(p.X, p.Y - 1);
     public FieldVM RightOfField(Point p) => Field(p.X + 1, p.Y);
     public FieldVM BelowOfField(Point p) => Field(p.X, p.Y + 1);
-    public bool HasLeftOfField(Point p) => LeftOfField(p) != null;
-    public bool HasAboveOfField(Point p) => AboveOfField(p) != null;
-    public bool HasRightOfField(Point p) => RightOfField(p) != null;
-    public bool HasBelowOfField(Point p) => BelowOfField(p) != null;
 
+    // The fields are the same for every board, so the view models (and their views) are reused between rounds.
+    public List<FieldVM> Fields { get; }
     public Goal CurrentGoal => GameBoard.CurrentGoal;
-    public List<FieldVM> Fields { get; private set; }
     public List<Goal> Goals => GameBoard.Goals;
     public List<Robot> Robots => GameBoard.Robots;
     public List<Wall> Walls => GameBoard.Walls;
 
     [ObservableProperty]
     private int counter;
-    private DispatcherTimer timer;
-    private Stopwatch watch;
-    public string TimerNowString => watch.Elapsed.Humanize(minUnit: Humanizer.Localisation.TimeUnit.Second, precision: 2, toWords: false);
+    private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly Stopwatch watch = new();
+    public string TimerNowString => $"{(int)watch.Elapsed.TotalMinutes}:{watch.Elapsed.Seconds:00}";
 
-
-    private bool RobotSelectedMutex;
+    // Set while a robot is sliding.
+    private CancellationTokenSource currentMove;
 
     public Robot SelectedRobot { get; private set; }
 
-    public Color CurrentGoalColor => GameBoard.CurrentGoal == null ? Colors.Transparent : GameBoard.CurrentGoal.GoalColor;
-    public int CurrentGoalSymbol => GameBoard.CurrentGoal == null ? -1 : GameBoard.CurrentGoal.Symbol;
-    public string CurrentGoalSymbolPath =>
-        CurrentGoalSymbol == 0 ? "/Image/Saturn.png" :
-        CurrentGoalSymbol == 1 ? "/Image/Moon.png" :
-        CurrentGoalSymbol == 2 ? "/Image/Star.gif" :
-        CurrentGoalSymbol == 3 ? "/Image/Triangle.gif" :
-        CurrentGoalSymbol == 4 ? "/Image/RoundRainbow.png" :
-        "/Image/Moon.png";
+    public Color CurrentGoalColor => CurrentGoal.GoalColor;
+    public string CurrentGoalSymbolPath => CurrentGoal.SymbolPath;
 
     public GameBoardVM()
     {
-        NewRound();
+        Fields = GameBoard.Fields.Select(f => new FieldVM(this, f)).ToList();
+        timer.Tick += (s, e) => OnPropertyChanged(nameof(TimerNowString));
+        Robots.ForEach(r => r.SaveStartPosition());
     }
 
     public void StartRound()
@@ -61,136 +53,112 @@ public partial class GameBoardVM : ObservableObject
         State = GameState.RoundInProgress;
         timer.Start();
         watch.Start();
-
-        RobotSelectedMutex = false;
-        SelectedRobot = null;
     }
 
-    public void SkipRound()
-    {
-        EndGame();
-    }
+    public void SkipRound() => EndRound(GameState.RoundDone);
 
     public void NewRound()
     {
-        Counter = 0;
-        timer = new();
-        timer.Tick += (s, e) => OnPropertyChanged(nameof(TimerNowString));
-        timer.Interval = TimeSpan.FromSeconds(1);
-        watch = new();
-
-        State = GameState.RoundReady;
+        EndRound(GameState.RoundReady);
+        ResetScore();
 
         GameBoard = new();
-
         Robots.ForEach(r => r.SaveStartPosition());
 
-        Fields = GameBoard.Fields.Select(f => new FieldVM(this, f)).ToList();
-
+        OnPropertyChanged(nameof(CurrentGoalColor));
+        OnPropertyChanged(nameof(CurrentGoalSymbolPath));
         foreach (var field in Fields) field.NPC_All();
     }
 
     public void ResetRound()
     {
-        State = GameState.RoundReady;
-        foreach (Robot robot in Robots)
-        {
-            var oldField = Field(robot.Position);
+        EndRound(GameState.RoundReady);
+        ResetScore();
 
-            robot.MoveToStartPosition();
-
-            var newField = Field(robot.Position);
-
-            if (robot.X != 0 && HasLeftOfField(robot.Position)) LeftOfField(robot.Position).NPC("CanMoveLeft");
-            if (robot.Y != 0 && HasAboveOfField(robot.Position)) AboveOfField(robot.Position).NPC("CanMoveUp");
-            if (robot.X != 15 && HasRightOfField(robot.Position)) RightOfField(robot.Position).NPC("CanMoveRight");
-            if (robot.Y != 15 && HasBelowOfField(robot.Position)) BelowOfField(robot.Position).NPC("CanMoveDown");
-
-            oldField.NPC("HasRobot");
-            oldField.NPC("RobotColor");
-            oldField.NPC("RobotBorderColor");
-            newField.NPC("HasRobot");
-            newField.NPC("RobotColor");
-            newField.NPC("RobotBorderColor");
-        }
+        // Move all robots before notifying, as two robots can be on the same field until then.
+        var changedFields = Robots.Select(r => r.Position).ToList();
+        Robots.ForEach(r => r.MoveToStartPosition());
+        changedFields.AddRange(Robots.Select(r => r.Position));
+        foreach (var position in changedFields.Distinct()) Field(position).NPC_Robot();
     }
 
-    public void RobotSelected(FieldVM _field)
+    public void RobotSelected(FieldVM field)
     {
-        if (!RobotSelectedMutex)
-        {
-            RobotSelectedMutex = true;
+        if (!StateInProgress || currentMove != null) return;
 
-            if (SelectedRobot != null)
+        SelectRobot(Robots.SingleOrDefault(r => r.Position == field.Position));
+    }
+
+    public async void RobotDirectionSelected(FieldVM newField, int direction)
+    {
+        if (!StateInProgress || SelectedRobot is not { } robot) return;
+
+        SelectRobot(null);
+
+        using var move = new CancellationTokenSource();
+        currentMove = move;
+        try
+        {
+            while (newField != null && ((direction == 0 && newField.CanSimpleMoveLeft) || (direction == 1 && newField.CanSimpleMoveUp) || (direction == 2 && newField.CanSimpleMoveRight) || (direction == 3 && newField.CanSimpleMoveDown)))
             {
-                Robot selectedRobot = SelectedRobot;
-                SelectedRobot = null;
-                if (HasLeftOfField(selectedRobot.Position)) LeftOfField(selectedRobot.Position).NPC("CanMoveLeft");
-                if (HasAboveOfField(selectedRobot.Position)) AboveOfField(selectedRobot.Position).NPC("CanMoveUp");
-                if (HasRightOfField(selectedRobot.Position)) RightOfField(selectedRobot.Position).NPC("CanMoveRight");
-                if (HasBelowOfField(selectedRobot.Position)) BelowOfField(selectedRobot.Position).NPC("CanMoveDown");
+                var oldField = Field(robot.Position);
+                robot.X = newField.X;
+                robot.Y = newField.Y;
+                oldField.NPC_Robot();
+                newField.NPC_Robot();
+
+                newField =
+                    direction == 0 ? LeftOfField(robot.Position) :
+                    direction == 1 ? AboveOfField(robot.Position) :
+                    direction == 2 ? RightOfField(robot.Position) :
+                    BelowOfField(robot.Position);
+
+                await Task.Delay(100, move.Token);
+                move.Token.ThrowIfCancellationRequested();
             }
-            SelectedRobot = Robots.Single(r => r.Position == _field.Position);
-            if (SelectedRobot.X != 0 && HasLeftOfField(SelectedRobot.Position)) LeftOfField(SelectedRobot.Position).NPC("CanMoveLeft");
-            if (SelectedRobot.Y != 0 && HasAboveOfField(SelectedRobot.Position)) AboveOfField(SelectedRobot.Position).NPC("CanMoveUp");
-            if (SelectedRobot.X != 15 && HasRightOfField(SelectedRobot.Position)) RightOfField(SelectedRobot.Position).NPC("CanMoveRight");
-            if (SelectedRobot.Y != 15 && HasBelowOfField(SelectedRobot.Position)) BelowOfField(SelectedRobot.Position).NPC("CanMoveDown");
-
-            RobotSelectedMutex = false;
         }
-    }
-
-    public async void RobotDirectionSelected(FieldVM _newField, int _direction)
-    {
-        Robot selectedRobot = SelectedRobot;
-        SelectedRobot = null;
-
-        if (selectedRobot.X != 0 && HasLeftOfField(selectedRobot.Position)) LeftOfField(selectedRobot.Position).NPC("CanMoveLeft");
-        if (selectedRobot.Y != 0 && HasAboveOfField(selectedRobot.Position)) AboveOfField(selectedRobot.Position).NPC("CanMoveUp");
-        if (selectedRobot.X != 15 && HasRightOfField(selectedRobot.Position)) RightOfField(selectedRobot.Position).NPC("CanMoveRight");
-        if (selectedRobot.Y != 15 && HasBelowOfField(selectedRobot.Position)) BelowOfField(selectedRobot.Position).NPC("CanMoveDown");
-
-        var oldField = Field(selectedRobot.Position);
-
-        while (_newField != null && ((_direction == 0 && _newField.CanSimpleMoveLeft) || (_direction == 1 && _newField.CanSimpleMoveUp) || (_direction == 2 && _newField.CanSimpleMoveRight) || (_direction == 3 && _newField.CanSimpleMoveDown)))
+        catch (OperationCanceledException)
         {
-            if (_direction == 0) selectedRobot.X -= 1;
-            if (_direction == 1) selectedRobot.Y -= 1;
-            if (_direction == 2) selectedRobot.X += 1;
-            if (_direction == 3) selectedRobot.Y += 1;
-
-            oldField.NPC("HasRobot");
-            oldField.NPC("RobotColor");
-            oldField.NPC("RobotBorderColor");
-            _newField.NPC("HasRobot");
-            _newField.NPC("RobotColor");
-            _newField.NPC("RobotBorderColor");
-
-            oldField = Field(selectedRobot.Position);
-            _newField =
-                _direction == 0 ? LeftOfField(selectedRobot.Position) : 
-                _direction == 1 ? AboveOfField(selectedRobot.Position) : 
-                _direction == 2 ? RightOfField(selectedRobot.Position) : 
-                _direction == 3 ? BelowOfField(selectedRobot.Position) :
-                null;
-
-            await Task.Delay(100);
+            // The round ended while the robot was sliding.
+            return;
         }
 
+        currentMove = null;
         Counter++;
-
-        // Check if the robot is in goal.
-        if (selectedRobot.Position == GameBoard.CurrentGoal.Position && (selectedRobot.Color == GameBoard.CurrentGoal.GoalColor || GameBoard.CurrentGoal.SymbolNumber == 4))
-            {
-            EndGame();
-        }
+        if (CurrentGoal.IsReachedBy(robot)) EndRound(GameState.RoundDone);
     }
 
-    private void EndGame()
+    private void EndRound(GameState newState)
     {
-        State = GameState.RoundDone;
+        currentMove?.Cancel();
+        currentMove = null;
         timer.Stop();
+        watch.Stop();
+        SelectRobot(null);
+        State = newState;
+        OnPropertyChanged(nameof(TimerNowString));
     }
 
-    public void NPC(string pn) => OnPropertyChanged(pn);
+    private void ResetScore()
+    {
+        Counter = 0;
+        watch.Reset();
+        OnPropertyChanged(nameof(TimerNowString));
+    }
+
+    private void SelectRobot(Robot robot)
+    {
+        var previousRobot = SelectedRobot;
+        SelectedRobot = robot;
+        if (previousRobot != null) NotifyArrowsAround(previousRobot.Position);
+        if (robot != null) NotifyArrowsAround(robot.Position);
+    }
+
+    private void NotifyArrowsAround(Point p)
+    {
+        LeftOfField(p)?.NPC(nameof(FieldVM.CanMoveLeft));
+        AboveOfField(p)?.NPC(nameof(FieldVM.CanMoveUp));
+        RightOfField(p)?.NPC(nameof(FieldVM.CanMoveRight));
+        BelowOfField(p)?.NPC(nameof(FieldVM.CanMoveDown));
+    }
 }

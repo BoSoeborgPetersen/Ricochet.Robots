@@ -2,10 +2,9 @@
 
 public class FieldVM(GameBoardVM _gameBoard, Field _field) : ObservableObject
 {
-    private GameBoardVM GameBoard = _gameBoard;
-    private Field Field = _field;
-    public int X = _field.X;
-    public int Y = _field.Y;
+    private readonly GameBoardVM GameBoard = _gameBoard;
+    public int X { get; } = _field.X;
+    public int Y { get; } = _field.Y;
     public Point Position => new(X, Y);
 
     public bool HasRobot => GameBoard.Robots.Any(r => r.Position == Position);
@@ -15,14 +14,7 @@ public class FieldVM(GameBoardVM _gameBoard, Field _field) : ObservableObject
     public SolidColorBrush RobotStartPositionBorderColor => new(GameBoard.Robots.Any(r => r.StartPosition == Position) ? Colors.Black : Colors.Transparent);
     public SolidColorBrush GoalColor => new(GameBoard.Goals.Any(g => g.Position == Position) ? GameBoard.Goals.Single(g => g.Position == Position).GoalColor : Colors.Transparent);
     public bool HasGoalSymbol => GameBoard.Goals.Any(g => g.Position == Position);
-    public int GoalSymbol => HasGoalSymbol ? GameBoard.Goals.Single(g => g.Position == Position).Symbol : -1;
-    public string GoalSymbolPath =>
-        GoalSymbol == 0 ? "/Image/Saturn.png" :
-        GoalSymbol == 1 ? "/Image/Moon.png" :
-        GoalSymbol == 2 ? "/Image/Star.gif" :
-        GoalSymbol == 3 ? "/Image/Triangle.gif" :
-        GoalSymbol == 4 ? "/Image/RoundRainbow.png" :
-        "/Image/Moon.png";
+    public string GoalSymbolPath => GameBoard.Goals.SingleOrDefault(g => g.Position == Position)?.SymbolPath ?? "ms-appx:///Image/Moon.png"; // Hidden when there is no goal, but an image source cannot be null.
     public bool HasHWall => GameBoard.Walls.Any(w => w.Position == Position && w.IsHorizontal);
     public bool HasVWall => GameBoard.Walls.Any(w => w.Position == Position && !w.IsHorizontal);
     public bool CanSimpleMoveLeft => !GameBoard.Walls.Any(w => w.Position == Position && !w.IsHorizontal) && !GameBoard.Robots.Any(r => r.Position == Position);
@@ -45,6 +37,11 @@ public class FieldVM(GameBoardVM _gameBoard, Field _field) : ObservableObject
         NPC(nameof(HasRobot)); NPC(nameof(RobotColor)); NPC(nameof(RobotBorderColor)); NPC(nameof(RobotStartPositionColor)); NPC(nameof(RobotStartPositionBorderColor));
         NPC(nameof(GoalColor)); NPC(nameof(HasGoalSymbol)); NPC(nameof(GoalSymbolPath)); NPC(nameof(HasHWall)); NPC(nameof(HasVWall));
         NPC(nameof(CanMoveLeft)); NPC(nameof(CanMoveUp)); NPC(nameof(CanMoveRight)); NPC(nameof(CanMoveDown));
+    }
+
+    public void NPC_Robot()
+    {
+        NPC(nameof(HasRobot)); NPC(nameof(RobotColor)); NPC(nameof(RobotBorderColor));
     }
 
     public void NPC(string pn) => OnPropertyChanged(pn);
