@@ -45,10 +45,11 @@ function Assert-Text($text) { Wait-For "text '$text'" { Button $text } | Out-Nul
 function Get-Moves { $texts = @(Texts); [int]$texts[[Array]::IndexOf($texts, ($texts | Where-Object { $_ -like 'Moves:*' })) + 1] }
 function Click-At($x, $y) {
     [Win32.Native]::SetCursorPos($x, $y) | Out-Null
-    Start-Sleep -Milliseconds 10
+    Start-Sleep -Milliseconds 50
     [Win32.Native]::mouse_event(2, 0, 0, 0, 0)
+    Start-Sleep -Milliseconds 80
     [Win32.Native]::mouse_event(4, 0, 0, 0, 0)
-    Start-Sleep -Milliseconds 20
+    Start-Sleep -Milliseconds 50
 }
 # The game is 1275 x 810 (see MainWindow.xaml), and is shrunk and centered in the area below the buttons.
 function Get-Board {
@@ -75,20 +76,39 @@ function Find-Robots($board) {
         }
     }
 }
+# The number of pixels that differ between two screenshots around a point.
+function Compare-Field($before, $after, $x, $y) {
+    $changed = 0
+    foreach ($dx in -12..12) { foreach ($dy in -12..12) { if ($before.GetPixel($x + $dx, $y + $dy) -ne $after.GetPixel($x + $dx, $y + $dy)) { $changed++ } } }
+    $changed
+}
 function Move-AnyRobot {
     [Win32.Native]::SetForegroundWindow($app.MainWindowHandle) | Out-Null
     $board = Get-Board
     $robots = @(Find-Robots $board)
+    $report = @()
     foreach ($robot in $robots) {
+        $before = Get-Screen
         Click-At $robot.X $robot.Y
         Start-Sleep 1
-        Save-Screenshot '2-arrows'
-        foreach ($offset in (-1, 0), (0, -1), (1, 0), (0, 1)) { Click-At ($robot.X + $offset[0] * $board.Field) ($robot.Y + $offset[1] * $board.Field) }
-        Start-Sleep 3
-        if ((Get-Moves) -gt 0) { return }
+        $after = Get-Screen
+        foreach ($offset in (-1, 0), (0, -1), (1, 0), (0, 1)) {
+            $x = [int]($robot.X + $offset[0] * $board.Field); $y = [int]($robot.Y + $offset[1] * $board.Field)
+            if ($x -lt $board.Left -or $y -lt $board.Top -or $x -gt $board.Left + 16 * $board.Field -or $y -gt $board.Top + 16 * $board.Field) { continue }
+            $changed = Compare-Field $before $after $x $y
+            $report += "($($robot.X),$($robot.Y)) $($offset -join ','): $changed"
+            if ($changed -lt 20) { continue }
+
+            # There is an arrow, so clicking it must move the robot.
+            Save-Screenshot '2-arrows'
+            Click-At $x $y
+            Start-Sleep 3
+            if ((Get-Moves) -ne 1) { Save-Screenshot 'failure'; throw "Clicking the arrow at $x,$y did not move the robot. Changed pixels: $($report -join '; ')" }
+            return
+        }
     }
     Save-Screenshot 'failure'
-    throw "No robot could be moved with the mouse. Found $($robots.Count) robots. Board: $($board.Left), $($board.Top), field $($board.Field). Window: $($window.Current.BoundingRectangle)"
+    throw "No arrows appeared after clicking the robots. Changed pixels: $($report -join '; '). Found $($robots.Count) robots. Board: $($board.Left), $($board.Top), field $($board.Field). Window: $($window.Current.BoundingRectangle)"
 }
 function Assert-Visible($name) {
     $text = (Button $name).Current
