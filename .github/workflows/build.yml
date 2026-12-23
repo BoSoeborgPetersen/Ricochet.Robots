@@ -1,0 +1,35 @@
+name: Build
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      PROJECT: src/Ricochet.Robots/Ricochet.Robots.csproj
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Build the MSIX package
+        run: dotnet build $env:PROJECT -c Release -p:Platform=x64 -p:GenerateAppxPackageOnBuild=true -p:AppxPackageSigningEnabled=false -p:AppxPackageDir=${{ runner.temp }}\msix\
+
+      - name: Build an unpackaged app
+        run: dotnet build $env:PROJECT -c Release -r win-x64 -p:Platform=x64 -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true -o ${{ runner.temp }}\app
+
+      - name: Start the app and play a round
+        run: .github/smoke-test.ps1 -Exe ${{ runner.temp }}\app\Ricochet.Robots.exe -Screenshots ${{ runner.temp }}\screenshots
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: app
+          path: |
+            ${{ runner.temp }}\msix
+            ${{ runner.temp }}\screenshots
