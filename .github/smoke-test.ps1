@@ -7,6 +7,7 @@ Add-Type -Namespace Win32 -Name Native -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr window, out Rect rect);
 [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr window, ref Rect point);
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
 [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, uint data, IntPtr extra);
 '@
@@ -72,13 +73,17 @@ function Move-AnyRobot {
                 $column = $x + $offset[0]; $row = $y + $offset[1]
                 if ($column -lt 0 -or $row -lt 0 -or $column -gt 15 -or $row -gt 15) { continue }
                 Click-At ($board.Left + ($column + 0.5) * $board.Field) ($board.Top + ($row + 0.5) * $board.Field)
+                # Give the arrows time to appear.
+                if ($offset[0] -eq 0 -and $offset[1] -eq 0) { Start-Sleep -Milliseconds 150 }
             }
         }
         Start-Sleep 2
         if ((Get-Moves) -gt 0) { return }
     }
     Save-Screenshot 'failure'
-    throw 'No robot could be moved with the mouse'
+    $under = [Windows.Automation.AutomationElement]::FromPoint([Windows.Point]::new($board.Left + 8 * $board.Field, $board.Top + 4 * $board.Field)).Current
+    $inFront = [Win32.Native]::GetForegroundWindow() -eq $app.MainWindowHandle
+    throw "No robot could be moved with the mouse. Board: $($board.Left), $($board.Top), field $($board.Field). Window: $($window.Current.BoundingRectangle), in front: $inFront. On the board: '$($under.Name)' $($under.ClassName) of process $($under.ProcessId), app is $($app.Id). Texts: $((Texts | Select-Object -Last 6) -join ' | ')"
 }
 function Assert-Visible($name) {
     $text = (Button $name).Current
