@@ -34,6 +34,7 @@
                 <Setter Property="CornerRadius" Value="12"/>
                 <Setter Property="HorizontalAlignment" Value="Stretch"/>
                 <Setter Property="AllowFocusOnInteraction" Value="False"/>
+                <Setter Property="AllowFocusWhenDisabled" Value="True"/>
             </Style>
 
             <!-- A button that only shows its content. -->

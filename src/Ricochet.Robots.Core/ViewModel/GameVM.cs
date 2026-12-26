@@ -54,6 +54,7 @@ public partial class GameVM : ObservableObject
     public string Hint => State switch
     {
         GameState.RoundReady => "Start to see the first target. The clock runs from then.",
+        GameState.GameDone when Results.Count == 0 => $"You reached none of the {Board.Goals.Count} targets this time.",
         GameState.GameDone => $"You reached {Results.Count} of {Board.Goals.Count} targets, in {Results.Values.Sum()} moves.",
         GameState.RoundDone => Moves > Results[CurrentGoal] ? $"Your best is {Results[CurrentGoal]} moves." : "Can it be done in fewer moves?",
         _ when Board.IsTurnMissing => "That was a straight line. The robot has to turn on the way.",

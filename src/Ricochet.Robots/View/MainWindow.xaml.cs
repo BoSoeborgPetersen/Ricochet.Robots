@@ -15,6 +15,16 @@ public sealed partial class MainWindow : Window
 
         // Bindings in a window are otherwise first set when it is activated, which can be after the board has loaded without its VM.
         Bindings.Update();
+
+        // The button that was used can disappear after a round. Give the focus to the board then, so that Enter does not press another button.
+        var state = VM.State;
+        Board.Loaded += (s, e) => Board.Focus(FocusState.Programmatic);
+        VM.PropertyChanged += (s, e) =>
+        {
+            if (VM.State == state) return;
+            state = VM.State;
+            Board.Focus(FocusState.Programmatic);
+        };
     }
 
     private async void AskForNewGame(object sender, RoutedEventArgs e)

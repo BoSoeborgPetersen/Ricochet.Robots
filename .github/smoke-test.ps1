@@ -51,6 +51,10 @@ function Click-At($x, $y) {
     [Win32.Native]::mouse_event(4, 0, 0, 0, 0)
     Start-Sleep -Milliseconds 50
 }
+function Press($keys) {
+    [Win32.Native]::SetForegroundWindow($app.MainWindowHandle) | Out-Null
+    [Windows.Forms.SendKeys]::SendWait($keys)
+}
 function Get-Screen {
     $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
     $bitmap = [Drawing.Bitmap]::new($bounds.Width, $bounds.Height)
@@ -74,7 +78,6 @@ function Click-Element($element) {
     Start-Sleep 1
 }
 function Move-AnyRobot {
-    [Win32.Native]::SetForegroundWindow($app.MainWindowHandle) | Out-Null
     $robots = @(Fields 'Row * robot*')
     if ($robots.Count -ne 5) { Save-Screenshot 'failure'; throw "Found $($robots.Count) robots. Fields: $((Fields '*' | Select-Object -First 5 -ExpandProperty Name) -join ' | ')" }
     foreach ($robot in $robots) {
@@ -111,7 +114,7 @@ try {
     Save-Screenshot '1-ready'
 
     $robots = (Fields 'Row * robot*').Name | Sort-Object
-    Click 'Start'
+    Press '{ENTER}'
     Assert-Enabled 'Skip'
     # Reading the window can take longer than a second, so accept any time after 0:00.
     Wait-For 'the timer to run' { Texts | Where-Object { $_ -like 'Time: *' -and $_ -ne 'Time: 0:00' } } | Out-Null
@@ -120,7 +123,7 @@ try {
     Save-Screenshot '3-moved'
 
     # The keys that come while a robot is still sliding are ignored, so this can be more than one move.
-    [Windows.Forms.SendKeys]::SendWait('b{LEFT}{UP}{RIGHT}{DOWN}')
+    Press 'b{LEFT}{UP}{RIGHT}{DOWN}'
     Start-Sleep 2
     $moves = Get-Moves
     if ($moves -lt 2) { Save-Screenshot 'failure'; throw 'The keyboard did not move a robot' }
@@ -128,7 +131,7 @@ try {
 
     # The round is already over if the robot happened to reach the goal.
     if (Is-Enabled 'Skip') {
-        [Windows.Forms.SendKeys]::SendWait('{BACKSPACE}')
+        Press '{BACKSPACE}'
         Wait-For 'the move to be taken back' { (Get-Moves) -eq $moves - 1 } | Out-Null
 
         Click 'New game'
@@ -154,7 +157,7 @@ try {
     Assert-Enabled 'Try again'
     Save-Screenshot '6-game-over'
 
-    Click 'New game'
+    Press '{ENTER}'
     Assert-Text 'Round 1 of 17'
     Assert-Enabled 'Start'
     Start-Sleep 1

@@ -33,7 +33,7 @@
         <!-- Makes the game as large as fits in the window. -->
         <Viewbox Grid.Row="1" Margin="20, 4, 20, 20">
             <Grid ColumnDefinitions="auto, 360" ColumnSpacing="36" Height="820">
-                <v:GameBoardUC VM="{x:Bind VM}"/>
+                <v:GameBoardUC x:Name="Board" VM="{x:Bind VM}" IsTabStop="True" UseSystemFocusVisuals="False" AutomationProperties.Name="Board"/>
                 <Grid Grid.Column="1" RowDefinitions="auto, auto, auto, auto, auto, *" RowSpacing="22">
                     <Grid Height="36">
                         <TextBlock Text="{x:Bind VM.Round, Mode=OneWay}" Style="{StaticResource LabelText}" FontSize="17" VerticalAlignment="Center"/>
