@@ -1,0 +1,10 @@
+﻿<UserControl x:Class="Ricochet.Robots.View.GoalUC"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="using:Ricochet.Robots.View">
+    <Viewbox>
+        <Border Width="40" Height="40" CornerRadius="9" Background="{x:Bind v:Pieces.GoalFill(Goal), Mode=OneWay}">
+            <Path Data="{x:Bind v:Pieces.Shape(Goal), Mode=OneWay}" Fill="White" Stretch="Uniform" Width="27" Height="27"/>
+        </Border>
+    </Viewbox>
+</UserControl>

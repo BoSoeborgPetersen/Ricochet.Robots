@@ -32,10 +32,12 @@ function Texts {
     $window.FindAll('Descendants', $isText) | ForEach-Object { $_.Current.Name }
 }
 function Click($name) { (Button $name).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
+# The buttons that are not needed in the current state are disabled or not shown.
+function Is-Enabled($name) { $button = Button $name; [bool]($button -and $button.Current.IsEnabled) }
 function Assert-Enabled([string[]]$enabled) {
-    foreach ($name in 'New Game', 'Start Round', 'Skip Round', 'New Round', 'Reset Round') {
+    foreach ($name in 'Start', 'Undo', 'Restart', 'Skip', 'Next round', 'Try again') {
         $expected = $name -in $enabled
-        Wait-For "'$name' enabled = $expected" { (Button $name).Current.IsEnabled -eq $expected } | Out-Null
+        Wait-For "'$name' enabled = $expected" { (Is-Enabled $name) -eq $expected } | Out-Null
     }
 }
 function Assert-Text($text) { Wait-For "text '$text'" { Button $text } | Out-Null }
@@ -55,34 +57,34 @@ function Get-Screen {
     [Drawing.Graphics]::FromImage($bitmap).CopyFromScreen(0, 0, 0, 0, $bitmap.Size)
     $bitmap
 }
-# The fields and arrows with a matching description. Their properties are read all at once, as reading them one by one is slow.
-function Images($like) {
+# The elements with a matching name. Their properties are read all at once, as reading them one by one is slow.
+function Elements($type, $like) {
     $cache = [Windows.Automation.CacheRequest]::new()
     $cache.Add([Windows.Automation.AutomationElement]::NameProperty)
     $cache.Add([Windows.Automation.AutomationElement]::BoundingRectangleProperty)
-    $isImage = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Image)
+    $isType = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::$type)
     $active = $cache.Activate()
-    try { $window.FindAll('Descendants', $isImage) | ForEach-Object { $_.Cached } | Where-Object { $_.Name -like $like } }
+    try { $window.FindAll('Descendants', $isType) | ForEach-Object { $_.Cached } | Where-Object { $_.Name -like $like } }
     finally { $active.Dispose() }
 }
-function Click-Image($image) {
-    $area = $image.BoundingRectangle
+function Fields($like) { Elements 'Image' $like }
+function Click-Element($element) {
+    $area = $element.BoundingRectangle
     Click-At ($area.X + $area.Width / 2) ($area.Y + $area.Height / 2)
     Start-Sleep 1
 }
 function Move-AnyRobot {
     [Win32.Native]::SetForegroundWindow($app.MainWindowHandle) | Out-Null
-    $robots = @(Images 'Row * robot*')
-    if ($robots.Count -ne 5) { Save-Screenshot 'failure'; throw "Found $($robots.Count) robots. Images: $((Images '*' | Select-Object -First 5 -ExpandProperty Name) -join ' | ')" }
+    $robots = @(Fields 'Row * robot*')
+    if ($robots.Count -ne 5) { Save-Screenshot 'failure'; throw "Found $($robots.Count) robots. Fields: $((Fields '*' | Select-Object -First 5 -ExpandProperty Name) -join ' | ')" }
     foreach ($robot in $robots) {
-        Click-Image $robot
-        $arrow = Images 'Move *' | Select-Object -First 1
+        Click-Element $robot
+        $arrow = Elements 'Button' 'Move *' | Select-Object -First 1
         if (!$arrow) { continue }
 
         Save-Screenshot '2-arrows'
-        Click-Image $arrow
-        Start-Sleep 2
-        if ((Get-Moves) -ne 1 -or (Images $robot.Name)) { Save-Screenshot 'failure'; throw "Clicking '$($arrow.Name)' did not move the robot at '$($robot.Name)'" }
+        Click-Element $arrow
+        if ((Get-Moves) -ne 1 -or (Fields $robot.Name)) { Save-Screenshot 'failure'; throw "Clicking '$($arrow.Name)' did not move the robot at '$($robot.Name)'" }
         return
     }
     Save-Screenshot 'failure'
@@ -100,59 +102,61 @@ try {
     foreach ($i in 1..60) { if ($app = Get-Process Ricochet.Robots -ErrorAction Ignore) { break }; Start-Sleep -Milliseconds 500 }
     if (!$app) { throw 'The app did not start' }
     $window = Wait-For 'the main window' { $app.Refresh(); if ($app.MainWindowHandle -ne 0) { [Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle) } }
-    Wait-For 'the buttons' { Button 'Start Round' } | Out-Null
+    Wait-For 'the buttons' { Button 'Start' } | Out-Null
 
     if ($window.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Current.WindowVisualState -ne 'Maximized') { throw 'The window is not maximized' }
 
-    Assert-Text 'Ready (1/17)'
-    Assert-Enabled 'New Game', 'Start Round'
+    Assert-Text 'Round 1 of 17'
+    Assert-Enabled 'Start'
     Save-Screenshot '1-ready'
 
-    $robots = (Images 'Row * robot*').Name | Sort-Object
-    Click 'Start Round'
-    Assert-Enabled 'New Game', 'Skip Round'
+    $robots = (Fields 'Row * robot*').Name | Sort-Object
+    Click 'Start'
+    Assert-Enabled 'Skip'
     # Reading the window can take longer than a second, so accept any time after 0:00.
     Wait-For 'the timer to run' { Texts | Where-Object { $_ -like 'Time: *' -and $_ -ne 'Time: 0:00' } } | Out-Null
     Move-AnyRobot
+    Assert-Enabled 'Undo', 'Restart', 'Skip'
     Save-Screenshot '3-moved'
 
-    # The round can not be over yet, as a robot has to turn before it reaches the goal.
-    # Only the first arrow key that is not blocked moves the robot, as it is not selected after that.
-    $moves = Get-Moves
+    # The keys that come while a robot is still sliding are ignored, so this can be more than one move.
     [Windows.Forms.SendKeys]::SendWait('b{LEFT}{UP}{RIGHT}{DOWN}')
-    Start-Sleep 3
-    if ((Get-Moves) -ne $moves + 1) { Save-Screenshot 'failure'; throw "Moving a robot with the keyboard changed the moves from $moves to $(Get-Moves)" }
+    Start-Sleep 2
+    $moves = Get-Moves
+    if ($moves -lt 2) { Save-Screenshot 'failure'; throw 'The keyboard did not move a robot' }
     Save-Screenshot '4-moved-with-keyboard'
 
     # The round is already over if the robot happened to reach the goal.
-    $skip = (Button 'Skip Round').Current.IsEnabled
-    if ($skip) { Click 'Skip Round' }
-    Assert-Text 'Round Done'
-    $robotsAfter = (Images 'Row * robot*').Name | Sort-Object
-    if ($skip -and "$robotsAfter" -ne "$robots") { Save-Screenshot 'failure'; throw "Skipping the round did not move the robots back from '$robotsAfter' to '$robots'" }
-    Assert-Enabled 'New Game', 'New Round', 'Reset Round'
-    Save-Screenshot '5-round-done'
+    if (Is-Enabled 'Skip') {
+        [Windows.Forms.SendKeys]::SendWait('{BACKSPACE}')
+        Wait-For 'the move to be taken back' { (Get-Moves) -eq $moves - 1 } | Out-Null
 
-    Click 'New Round'
-    Assert-Text 'Ready (2/17)'
-    Assert-Enabled 'New Game', 'Start Round'
-
-    # Skip the rest of the rounds. Finding a button is slow, so do it only once.
-    $buttons = @{}
-    foreach ($name in 'Start Round', 'Skip Round', 'New Round') { $buttons[$name] = Button $name }
-    foreach ($round in 2..17) {
-        foreach ($name in 'New Round', 'Start Round', 'Skip Round') {
-            if ($round -eq 2 -and $name -eq 'New Round') { continue }
-            Wait-For "'$name' in round $round" { $buttons[$name].Current.IsEnabled } | Out-Null
-            $buttons[$name].GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-        }
+        Click 'New game'
+        Wait-For 'the question before a new game' { Button 'Keep playing' } | Out-Null
+        Start-Sleep 1
+        Save-Screenshot '5-question'
+        Click 'Keep playing'
+        Wait-For 'the question to close' { !(Button 'Keep playing') } | Out-Null
+        Assert-Text 'Round 1 of 17'
+        Click 'Restart'
     }
-    Assert-Text 'Game Done'
-    Assert-Enabled 'New Game', 'Reset Round'
-    Save-Screenshot '6-game-done'
+    else { Click 'Try again' }
+    Wait-For 'the moves to start over' { (Get-Moves) -eq 0 } | Out-Null
+    $robotsAfter = (Fields 'Row * robot*').Name | Sort-Object
+    if ("$robotsAfter" -ne "$robots") { Save-Screenshot 'failure'; throw "Restarting the round did not move the robots back from '$robotsAfter' to '$robots'" }
 
-    Click 'New Game'
-    Assert-Text 'Ready (1/17)'
+    foreach ($round in 2..17) {
+        Click 'Skip'
+        Assert-Text "Round $round of 17"
+    }
+    Click 'Skip'
+    Assert-Text 'Game over'
+    Assert-Enabled 'Try again'
+    Save-Screenshot '6-game-over'
+
+    Click 'New game'
+    Assert-Text 'Round 1 of 17'
+    Assert-Enabled 'Start'
     Start-Sleep 1
     Save-Screenshot '7-new-game'
 
@@ -160,11 +164,11 @@ try {
     $window.GetCurrentPattern([Windows.Automation.TransformPattern]::Pattern).Resize(800, 560)
     Start-Sleep 2
     Save-Screenshot '8-small-window'
-    Assert-Visible 'Ready (1/17)'
+    Assert-Visible 'Round 1 of 17'
     $visible = $window.Current.BoundingRectangle
-    $fields = @(Images 'Row *' | Where-Object { $visible.Contains($_.BoundingRectangle) })
+    $fields = @(Fields 'Row *' | Where-Object { $visible.Contains($_.BoundingRectangle) })
     if ($fields.Count -ne 256) { throw "Only $($fields.Count) fields are inside the small window" }
-    Assert-Visible (Texts | Where-Object { $_ -like '*Ricochet Robots is a*' } | Select-Object -First 1)
+    Assert-Visible 'Select the Red robot'
     Write-Output '::notice::The app started and followed the game.'
 }
 catch { Write-Output "::error::$_"; exit 1 }

@@ -19,6 +19,9 @@ public class GameBoard
     /// <summary>Whether a robot has reached the goal, which only counts when it has turned on the way.</summary>
     public bool IsGoalReached => Robots.Any(r => r.HasTurned && CurrentGoal.IsReachedBy(r));
 
+    /// <summary>Whether a robot has gone to the goal in this round, but in a straight line.</summary>
+    public bool IsTurnMissing => Robots.Any(r => r.HasMoved && !r.HasTurned && CurrentGoal.IsReachedBy(r));
+
     public GameBoard()
     {
         // Two walls on each edge of the board.
@@ -59,6 +62,12 @@ public class GameBoard
     {
         var to = from.Next(direction);
         return to is { X: >= 0 and < Size, Y: >= 0 and < Size } && !Walls.Contains(Wall.At(from, direction)) && !Robots.Any(r => r.Position == to);
+    }
+
+    /// <summary>Slides a robot until something stops it.</summary>
+    public void Slide(Robot robot, Direction direction)
+    {
+        while (CanMove(robot.Position, direction)) robot.Move(direction);
     }
 
     /// <summary>Continues with another goal, and the robots where they are.</summary>
