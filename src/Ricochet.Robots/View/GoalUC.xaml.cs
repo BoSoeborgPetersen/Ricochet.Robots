@@ -4,7 +4,7 @@
 public sealed partial class GoalUC : UserControl
 {
     public static readonly DependencyProperty GoalProperty = DependencyProperty.Register(nameof(Goal), typeof(Goal), typeof(GoalUC),
-        new PropertyMetadata(new Goal(default, PieceColor.Purple, GoalSymbol.Rainbow)));
+        new PropertyMetadata(new Goal(default, PieceColor.Purple, GoalSymbol.Any)));
 
     public Goal Goal
     {

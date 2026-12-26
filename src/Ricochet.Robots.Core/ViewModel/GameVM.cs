@@ -58,7 +58,7 @@ public partial class GameVM : ObservableObject
         GameState.GameDone => $"You reached {Results.Count} of {Board.Goals.Count} targets, in {Results.Values.Sum()} moves.",
         GameState.RoundDone => Moves > Results[CurrentGoal] ? $"Your best is {Results[CurrentGoal]} moves." : "Can it be done in fewer moves?",
         _ when Board.IsTurnMissing => "That was a straight line. The robot has to turn on the way.",
-        _ => $"Bring {(CurrentGoal.Symbol == GoalSymbol.Rainbow ? "any" : $"the {CurrentGoal.Color}".ToLowerInvariant())} robot here, with at least one turn."
+        _ => $"Bring {(CurrentGoal.IsForAnyRobot ? "any" : $"the {CurrentGoal.Color}".ToLowerInvariant())} robot here, with at least one turn."
     };
 
     /// <summary>What to do next, on the big button that is shown when no round is being played.</summary>

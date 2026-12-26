@@ -54,15 +54,16 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:RobotVM">
                         <Grid Width="50" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="{x:Bind v:Pieces.At(StartPosition), Mode=OneWay}">
-                            <Ellipse Width="24" Height="24" Stroke="{x:Bind v:Pieces.Fill(Color)}" StrokeThickness="4"/>
+                            <Rectangle Width="47" Height="47" RadiusX="9" RadiusY="9" Stroke="{x:Bind v:Pieces.Fill(Color)}" StrokeThickness="3" Opacity="0.7"/>
                         </Grid>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
             <Border Width="100" Height="100" Background="{StaticResource InkBrush}" CornerRadius="10">
                 <Grid>
-                    <v:GoalUC Goal="{x:Bind VM.CurrentGoal, Mode=OneWay}" Width="68" Height="68" Visibility="{x:Bind VM.IsGoalShown, Mode=OneWay}"/>
-                    <TextBlock Text="?" FontSize="52" FontWeight="Bold" Foreground="{StaticResource SunBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{x:Bind VM.IsReady, Mode=OneWay}"/>
+                    <Ellipse Width="90" Height="90" Fill="{StaticResource BoardBrush}" Stroke="{StaticResource SunBrush}" StrokeThickness="5"/>
+                    <v:GoalUC Goal="{x:Bind VM.CurrentGoal, Mode=OneWay}" Width="50" Height="50" Visibility="{x:Bind VM.IsGoalShown, Mode=OneWay}"/>
+                    <TextBlock Text="?" FontSize="52" FontWeight="Bold" Foreground="{StaticResource InkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{x:Bind VM.IsReady, Mode=OneWay}"/>
                 </Grid>
             </Border>
             <ItemsControl ItemsSource="{x:Bind VM.Robots}">
@@ -78,7 +79,7 @@
                         <Button Style="{StaticResource BareButton}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="{x:Bind v:Pieces.At(Position)}" Click="{x:Bind Move}" AutomationProperties.Name="{x:Bind Name}">
                             <Grid Width="50" Height="50" Background="Transparent">
                                 <Ellipse Width="38" Height="38" Fill="{StaticResource SunBrush}" Stroke="{StaticResource InkBrush}" StrokeThickness="2.5"/>
-                                <Path Data="M9,1 L1,9 L9,17 M1,9 L18,9" Stroke="{StaticResource InkBrush}" StrokeThickness="3.5" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5, 0.5">
+                                <Path Data="M9,1 L1,9 L9,17" Margin="0, 0, 3, 0" Stroke="{StaticResource InkBrush}" StrokeThickness="4.5" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5, 0.5">
                                     <Path.RenderTransform>
                                         <RotateTransform Angle="{x:Bind v:Pieces.Angle(Direction)}"/>
                                     </Path.RenderTransform>

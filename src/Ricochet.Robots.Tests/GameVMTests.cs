@@ -45,13 +45,13 @@ public class GameVMTests
     {
         PlaceRobots(2, 14);
         vm.Board.Walls.Add(new(new(2, 13), true));
-        vm.Board.Goals[0] = new(new(2, 14), PieceColor.Red, GoalSymbol.Star);
-        vm.Board.Goals[1] = new(new(3, 14), PieceColor.Purple, GoalSymbol.Rainbow);
+        vm.Board.Goals[0] = new(new(2, 14), PieceColor.Red, GoalSymbol.Battery);
+        vm.Board.Goals[1] = new(new(3, 14), PieceColor.Purple, GoalSymbol.Any);
         vm.StartRoundCommand.Execute(null);
         vm.SelectRobot(PieceColor.Purple);
 
-        Assert.AreEqual("Row 15, column 3, Purple robot, Red star target, Wall Up", Field(new(2, 14)).Description);
-        Assert.AreEqual("Row 15, column 4, Rainbow target", Field(new(3, 14)).Description);
+        Assert.AreEqual("Row 15, column 3, Purple robot, Red battery target, Wall Up", Field(new(2, 14)).Description);
+        Assert.AreEqual("Row 15, column 4, Any robot target", Field(new(3, 14)).Description);
         Assert.AreEqual("Move Right", Arrow(new(3, 14)).Name);
     }
 
@@ -84,7 +84,7 @@ public class GameVMTests
     {
         var goal = vm.CurrentGoal;
         var robot = PlaceRobots(goal.Position.X - 1, goal.Position.Y + below);
-        if (goal.Symbol == GoalSymbol.Rainbow) return robot;
+        if (goal.Symbol == GoalSymbol.Any) return robot;
 
         var goalRobot = vm.Board.Robots.Single(r => r.Color == goal.Color);
         (robot.Position, goalRobot.Position) = (goalRobot.Position, robot.Position);
@@ -159,9 +159,8 @@ public class GameVMTests
     public async Task UndoTakesBackOneMoveAtATime()
     {
         var robot = PlaceRobots(3, 3);
-        robot.StartHere();
         var other = vm.Board.Robots[1];
-        other.StartHere();
+        vm.Board.Robots.ForEach(r => r.StartHere());
         vm.StartRoundCommand.Execute(null);
         Assert.IsFalse(vm.UndoCommand.CanExecute(null));
 

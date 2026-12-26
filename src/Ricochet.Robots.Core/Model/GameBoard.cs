@@ -92,8 +92,8 @@ public class GameBoard
         List<Goal> goals = [];
         foreach (var (color, symbol) in GoalTypes)
         {
-            // The rainbow goal can be anywhere, and the others are in the quarter of their color.
-            var free = Positions.Where(p => IsInside(p) && (symbol == GoalSymbol.Rainbow || QuarterColor(p) == color)
+            // The goal for any robot can be anywhere, and the others are in the quarter of their color.
+            var free = Positions.Where(p => IsInside(p) && (symbol == GoalSymbol.Any || QuarterColor(p) == color)
                 && !goals.Any(g => g.Position.Touches(p)) && !Walls.Any(w => w.Touches(p))).ToArray();
 
             // The goals placed first can leave no room for the last ones, so start over when that happens.
@@ -105,9 +105,9 @@ public class GameBoard
     }
 
     private static IEnumerable<(PieceColor, GoalSymbol)> GoalTypes =>
-        [(PieceColor.Purple, GoalSymbol.Rainbow),
+        [(PieceColor.Purple, GoalSymbol.Any),
          .. from color in (PieceColor[])[PieceColor.Blue, PieceColor.Green, PieceColor.Yellow, PieceColor.Red]
-            from symbol in (GoalSymbol[])[GoalSymbol.Saturn, GoalSymbol.Moon, GoalSymbol.Star, GoalSymbol.Triangle]
+            from symbol in (GoalSymbol[])[GoalSymbol.Gear, GoalSymbol.Bolt, GoalSymbol.Battery, GoalSymbol.Magnet]
             select (color, symbol)];
 
     private static PieceColor QuarterColor(Position position) => position switch
