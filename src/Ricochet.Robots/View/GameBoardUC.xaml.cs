@@ -2,10 +2,7 @@
 
 public sealed partial class GameBoardUC : UserControl
 {
-    public GameBoardVM VM { get; set; } = null!; // Set by the parent view.
+    public GameVM VM { get; set; } = null!; // Set by the window.
 
-    public GameBoardUC()
-    {
-        InitializeComponent();
-    }
+    public GameBoardUC() => InitializeComponent();
 }

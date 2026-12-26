@@ -16,13 +16,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<Content Include="Assets\*.png" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<Content Include="Image\*.png" />
-		<Content Include="Image\*.jpg" />
-		<Content Include="Image\*.gif" />
+		<Content Include="Assets\*;Image\*" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -38,7 +32,6 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="CommunityToolkit.WinUI.Controls.Primitives" Version="8.3.261208" />
 		<PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
 		<PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.9457" />
 		<Manifest Include="$(ApplicationManifest)" />

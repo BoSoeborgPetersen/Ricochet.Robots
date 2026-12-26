@@ -16,11 +16,18 @@
             <KeyboardAccelerator Key="Down" Invoked="ArrowKeyPressed"/>
         </Grid.KeyboardAccelerators>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-            <Button Content="New Game" Command="{x:Bind VM.NewGameCommand, Mode=OneWay}"/>
-            <Button Content="Start Round" Command="{x:Bind VM.StartRoundCommand, Mode=OneWay}"/>
-            <Button Content="Skip Round" Command="{x:Bind VM.SkipRoundCommand, Mode=OneWay}"/>
-            <Button Content="New Round" Command="{x:Bind VM.NewRoundCommand, Mode=OneWay}"/>
-            <Button Content="Reset Round" Command="{x:Bind VM.ResetRoundCommand, Mode=OneWay}"/>
+            <StackPanel.Resources>
+                <Style TargetType="Button">
+                    <Setter Property="Background" Value="White"/>
+                    <Setter Property="Foreground" Value="Black"/>
+                    <Setter Property="Margin" Value="10, 0"/>
+                </Style>
+            </StackPanel.Resources>
+            <Button Content="New Game" Command="{x:Bind VM.NewGameCommand}"/>
+            <Button Content="Start Round" Command="{x:Bind VM.StartRoundCommand}"/>
+            <Button Content="Skip Round" Command="{x:Bind VM.EndRoundCommand}"/>
+            <Button Content="New Round" Command="{x:Bind VM.NewRoundCommand}"/>
+            <Button Content="Reset Round" Command="{x:Bind VM.ResetRoundCommand}"/>
         </StackPanel>
         <Grid Grid.Row="1">
             <Grid.Background>
@@ -29,7 +36,7 @@
             <!-- Shrinks the game when the window is too small for it. -->
             <Viewbox StretchDirection="DownOnly">
                 <Grid ColumnDefinitions="auto, auto">
-                    <v:GameBoardUC VM="{x:Bind VM.GameBoard}"/>
+                    <v:GameBoardUC VM="{x:Bind VM}"/>
                     <Grid Grid.Column="1" Width="425" Height="550" Margin="20" VerticalAlignment="Bottom">
                         <Image Source="/Image/Notepad.png"/>
                         <Grid Background="Cornsilk" Margin="85, 20, 22, 20">

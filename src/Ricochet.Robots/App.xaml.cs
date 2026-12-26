@@ -2,16 +2,13 @@
 
 public partial class App : Application
 {
-    public App()
-    {
-        InitializeComponent();
-    }
+    private MainWindow? window;
+
+    public App() => InitializeComponent();
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        m_window = new();
-        m_window.Activate();
+        window = new();
+        window.Activate();
     }
-
-    private MainWindow? m_window;
 }
