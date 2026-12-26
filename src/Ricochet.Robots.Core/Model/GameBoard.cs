@@ -16,6 +16,9 @@ public class GameBoard
     public int RoundNumber => Goals.Count - remainingGoals.Count;
     public bool IsLastRound => remainingGoals is [];
 
+    /// <summary>Whether a robot has reached the goal, which only counts when it has turned on the way.</summary>
+    public bool IsGoalReached => Robots.Any(r => r.HasTurned && CurrentGoal.IsReachedBy(r));
+
     public GameBoard()
     {
         // Two walls on each edge of the board.
@@ -62,10 +65,10 @@ public class GameBoard
     public void NextRound()
     {
         CurrentGoal = TakeGoal();
-        Robots.ForEach(r => r.StartPosition = r.Position);
+        Robots.ForEach(r => r.StartHere());
     }
 
-    public void ResetRobots() => Robots.ForEach(r => r.Position = r.StartPosition);
+    public void ResetRobots() => Robots.ForEach(r => r.Reset());
 
     /// <summary>Takes a random goal, but only one that a robot is already on if there are no others left.</summary>
     private Goal TakeGoal()

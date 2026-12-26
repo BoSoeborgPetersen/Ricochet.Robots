@@ -1,6 +1,6 @@
 # Ricochet.Robots
 
-A WinUI 3 version of the board game Ricochet Robots.
+A WinUI 3 version of the board game Ricochet Robots, for one player.
 
 ## Requirements
 

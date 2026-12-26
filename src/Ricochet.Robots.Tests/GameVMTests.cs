@@ -78,34 +78,98 @@ public class GameVMTests
         Assert.AreEqual(Direction.Right, Field(new(1, 15)).Arrow);
     }
 
+    /// <summary>Places the robot of the right color to the left of the goal, and the given number of fields below it.</summary>
+    private Robot PlaceGoalRobot(int below)
+    {
+        var goal = vm.CurrentGoal;
+        var robot = PlaceRobots(goal.Position.X - 1, goal.Position.Y + below);
+        if (goal.Symbol == GoalSymbol.Rainbow) return robot;
+
+        var goalRobot = vm.Board.Robots.Single(r => r.Color == goal.Color);
+        (robot.Position, goalRobot.Position) = (goalRobot.Position, robot.Position);
+        return goalRobot;
+    }
+
+    [TestMethod]
+    public async Task TheGoalOnlyCountsAfterATurn()
+    {
+        var goal = vm.CurrentGoal.Position;
+        var robot = PlaceGoalRobot(below: 0);
+        var below = goal.Next(Direction.Down);
+        vm.Board.Walls.UnionWith([Wall.At(robot.Position, Direction.Left), Wall.At(goal, Direction.Right), Wall.At(goal, Direction.Up), Wall.At(below, Direction.Down)]);
+        vm.StartRoundCommand.Execute(null);
+
+        // Going back and forth is not a turn.
+        foreach (var direction in (Direction[])[Direction.Right, Direction.Left, Direction.Right])
+        {
+            Assert.AreEqual(GameState.RoundInProgress, vm.State);
+            await Move(robot, direction);
+        }
+        Assert.AreEqual(goal, robot.Position);
+        Assert.AreEqual(GameState.RoundInProgress, vm.State);
+
+        await Move(robot, Direction.Down);
+        Assert.AreEqual(below, robot.Position);
+        Assert.AreEqual(GameState.RoundInProgress, vm.State);
+        await Move(robot, Direction.Up);
+        Assert.AreEqual(goal, robot.Position);
+        Assert.AreEqual(GameState.RoundDone, vm.State);
+        Assert.AreEqual(5, vm.Moves);
+
+        vm.NewRound();
+        Assert.AreEqual(goal, robot.Position, "The robots stay after the goal is reached");
+        Assert.AreEqual(goal, robot.StartPosition);
+        Assert.IsFalse(robot.HasTurned, "A turn only counts in the same round");
+    }
+
+    [TestMethod]
+    public async Task SkippingARoundMovesTheRobotsBack()
+    {
+        var start = vm.Board.Robots.ConvertAll(r => r.Position);
+        vm.StartRoundCommand.Execute(null);
+        foreach (var robot in vm.Board.Robots)
+        {
+            vm.SelectRobot(robot.Color);
+            foreach (var direction in Enum.GetValues<Direction>()) if (vm.IsPlaying) await Move(robot, direction);
+            if (robot.HasTurned) break;
+        }
+        Assert.IsTrue(vm.Board.Robots.Exists(r => r.HasTurned));
+
+        vm.SkipRound();
+        CollectionAssert.AreEqual(start, vm.Board.Robots.ConvertAll(r => r.Position));
+        Assert.IsFalse(vm.Board.Robots.Exists(r => r.HasTurned));
+
+        vm.NewRound();
+        CollectionAssert.AreEqual(start, vm.Board.Robots.ConvertAll(r => r.Position));
+    }
+
     [TestMethod]
     public async Task ClickingARobotAndAnArrowCanReachTheGoal()
     {
         var goal = vm.CurrentGoal;
-        var robot = PlaceRobots(goal.Position.X - 1, goal.Position.Y);
-        if (goal.Symbol != GoalSymbol.Rainbow)
-        {
-            // Let the robot of the right color take that place.
-            var goalRobot = vm.Board.Robots.Single(r => r.Color == goal.Color);
-            (robot.Position, goalRobot.Position, robot) = (goalRobot.Position, robot.Position, goalRobot);
-        }
-        vm.Board.Walls.Add(new(goal.Position, false));
+        var robot = PlaceGoalRobot(below: 1);
+        var turn = goal.Position.Next(Direction.Down);
+        vm.Board.Walls.UnionWith([Wall.At(turn, Direction.Right), Wall.At(goal.Position, Direction.Up)]);
         vm.StartRoundCommand.Execute(null);
         bool newRoundNotified = false;
         vm.NewRoundCommand.CanExecuteChanged += (s, e) => newRoundNotified = true;
 
         vm.SelectRobot(PieceColor.None); // Shows the changed board.
-        Field(robot.Position).Select();
-        Field(goal.Position).Move();
-        Field(goal.Position).Move(); // A double click is only one move.
-        for (int i = 0; i < 50 && vm.IsPlaying; i++) await Task.Delay(100);
+        foreach (var next in (Position[])[turn, goal.Position])
+        {
+            int moves = vm.Moves;
+            Field(robot.Position).Select();
+            Field(next).Move();
+            Field(next).Move(); // A double click is only one move.
+            for (int i = 0; i < 50 && vm.Moves == moves; i++) await Task.Delay(100);
+        }
 
         Assert.AreEqual(goal.Position, robot.Position);
-        Assert.AreEqual(1, vm.Moves);
+        Assert.AreEqual(2, vm.Moves);
         Assert.AreEqual(GameState.RoundDone, vm.State);
         Assert.IsTrue(newRoundNotified);
         Assert.IsTrue(vm.NewRoundCommand.CanExecute(null));
-        Assert.IsFalse(vm.EndRoundCommand.CanExecute(null));
+        Assert.IsFalse(vm.SkipRoundCommand.CanExecute(null));
     }
 
     [TestMethod]
@@ -118,10 +182,10 @@ public class GameVMTests
 
         vm.StartRoundCommand.Execute(null);
         vm.SelectRobot(robot.Color);
-        vm.EndRound();
+        vm.SkipRound();
         Assert.IsNull(vm.SelectedRobot);
         await Move(robot, Direction.Right);
-        Assert.AreEqual(new Position(2, 13), robot.Position);
+        Assert.AreEqual(robot.StartPosition, robot.Position);
     }
 
     [TestMethod]
@@ -184,7 +248,7 @@ public class GameVMTests
         vm.StartRoundCommand.Execute(null);
 
         var move = Move(robot, Direction.Right);
-        vm.EndRound();
+        vm.SkipRound();
         vm.ResetRound();
         // The robot must not continue in the next round either.
         vm.StartRoundCommand.Execute(null);
@@ -204,7 +268,7 @@ public class GameVMTests
         vm.StartRoundCommand.Execute(null);
         vm.SelectRobot(PieceColor.Green);
         await vm.MoveRobot(vm.Fields.First(f => f.HasArrow).Arrow!.Value);
-        vm.EndRound();
+        vm.SkipRound();
 
         vm.ResetRound();
 
@@ -228,7 +292,7 @@ public class GameVMTests
             Assert.IsTrue(played.Add(vm.CurrentGoal));
             Assert.IsTrue(vm.StartRoundCommand.CanExecute(null));
             vm.StartRoundCommand.Execute(null);
-            vm.EndRoundCommand.Execute(null);
+            vm.SkipRoundCommand.Execute(null);
             Assert.AreEqual(round < 17, vm.NewRoundCommand.CanExecute(null));
             if (round < 17) vm.NewRoundCommand.Execute(null);
         }
@@ -248,7 +312,7 @@ public class GameVMTests
         vm.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(GameVM.Time)) times.Add(vm.Time); };
         vm.StartRoundCommand.Execute(null);
         await Task.Delay(1500);
-        vm.EndRound();
+        vm.SkipRound();
         Assert.Contains("0:01", times);
 
         times.Clear();
@@ -302,13 +366,13 @@ public class GameVMTests
             AssertViewIsUpToDate("moving");
             if (!vm.IsPlaying) break;
         }
-        vm.EndRound();
+        vm.SkipRound();
         AssertViewIsUpToDate("ending");
         vm.ResetRound();
         AssertViewIsUpToDate("resetting");
         vm.StartRoundCommand.Execute(null);
         vm.SelectRobot(PieceColor.Purple);
-        vm.EndRound();
+        vm.SkipRound();
         AssertViewIsUpToDate("skipping");
         vm.NewRound();
         AssertViewIsUpToDate("a new round");

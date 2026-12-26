@@ -108,6 +108,7 @@ try {
     Assert-Enabled 'New Game', 'Start Round'
     Save-Screenshot '1-ready'
 
+    $robots = (Images 'Row * robot*').Name | Sort-Object
     Click 'Start Round'
     Assert-Enabled 'New Game', 'Skip Round'
     # Reading the window can take longer than a second, so accept any time after 0:00.
@@ -115,18 +116,20 @@ try {
     Move-AnyRobot
     Save-Screenshot '3-moved'
 
-    # The round is already over if the robot happened to reach the goal.
-    if ((Button 'Skip Round').Current.IsEnabled) {
-        # Only the first arrow key that is not blocked moves the robot, as it is not selected after that.
-        $moves = Get-Moves
-        [Windows.Forms.SendKeys]::SendWait('b{LEFT}{UP}{RIGHT}{DOWN}')
-        Start-Sleep 3
-        if ((Get-Moves) -ne $moves + 1) { Save-Screenshot 'failure'; throw "Moving a robot with the keyboard changed the moves from $moves to $(Get-Moves)" }
-        Save-Screenshot '4-moved-with-keyboard'
-    }
+    # The round can not be over yet, as a robot has to turn before it reaches the goal.
+    # Only the first arrow key that is not blocked moves the robot, as it is not selected after that.
+    $moves = Get-Moves
+    [Windows.Forms.SendKeys]::SendWait('b{LEFT}{UP}{RIGHT}{DOWN}')
+    Start-Sleep 3
+    if ((Get-Moves) -ne $moves + 1) { Save-Screenshot 'failure'; throw "Moving a robot with the keyboard changed the moves from $moves to $(Get-Moves)" }
+    Save-Screenshot '4-moved-with-keyboard'
 
-    if ((Button 'Skip Round').Current.IsEnabled) { Click 'Skip Round' }
+    # The round is already over if the robot happened to reach the goal.
+    $skip = (Button 'Skip Round').Current.IsEnabled
+    if ($skip) { Click 'Skip Round' }
     Assert-Text 'Round Done'
+    $robotsAfter = (Images 'Row * robot*').Name | Sort-Object
+    if ($skip -and "$robotsAfter" -ne "$robots") { Save-Screenshot 'failure'; throw "Skipping the round did not move the robots back from '$robotsAfter' to '$robots'" }
     Assert-Enabled 'New Game', 'New Round', 'Reset Round'
     Save-Screenshot '5-round-done'
 
