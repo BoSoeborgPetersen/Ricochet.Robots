@@ -1,11 +1,9 @@
 # Starts the app, clicks through a round, and fails if the app crashes or the buttons do not follow the game.
-param([string]$Exe, [string]$Screenshots)
+# Start is the path of an exe, or shell:AppsFolder\ and the id of an installed app.
+param([string]$Start, [string]$Screenshots)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms
 Add-Type -Namespace Win32 -Name Native -MemberDefinition @'
-[StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
-[DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr window, out Rect rect);
-[DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr window, ref Rect point);
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
 [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
 [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, uint data, IntPtr extra);
@@ -17,7 +15,7 @@ function Find($root, $property, $value) {
 }
 function Wait-For($what, $condition) {
     foreach ($i in 1..60) {
-        if ($app.HasExited) { throw "The app exited with code $($app.ExitCode) while waiting for: $what" }
+        if ($app.HasExited) { throw "The app exited while waiting for: $what" }
         $result = & $condition
         if ($result) { return $result }
         Start-Sleep -Milliseconds 500
@@ -51,64 +49,44 @@ function Click-At($x, $y) {
     [Win32.Native]::mouse_event(4, 0, 0, 0, 0)
     Start-Sleep -Milliseconds 50
 }
-# The game is 1275 x 810 (see MainWindow.xaml), and is shrunk and centered in the area below the buttons.
-function Get-Board {
-    $rect = [Win32.Native+Rect]::new(); [Win32.Native]::GetClientRect($app.MainWindowHandle, [ref]$rect) | Out-Null
-    $origin = [Win32.Native+Rect]::new(); [Win32.Native]::ClientToScreen($app.MainWindowHandle, [ref]$origin) | Out-Null
-    $top = (Button 'Start Round').Current.BoundingRectangle.Bottom
-    $height = $origin.Top + $rect.Bottom - $top
-    $scale = [Math]::Min(1.0, [Math]::Min($rect.Right / 1275.0, $height / 810.0))
-    @{ Left = $origin.Left + ($rect.Right - 1275 * $scale) / 2 + 5 * $scale; Top = $top + ($height - 810 * $scale) / 2 + 5 * $scale; Field = 50 * $scale }
-}
 function Get-Screen {
     $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
     $bitmap = [Drawing.Bitmap]::new($bounds.Width, $bounds.Height)
     [Drawing.Graphics]::FromImage($bitmap).CopyFromScreen(0, 0, 0, 0, $bitmap.Size)
     $bitmap
 }
-# UI Automation does not show the robots, so look for fields with a bright color in the middle and a gray corner (goals are bright there too).
-function Find-Robots($board) {
-    $screen = Get-Screen
-    foreach ($row in 0..15) {
-        foreach ($column in 0..15) {
-            $x = [int]($board.Left + ($column + 0.5) * $board.Field); $y = [int]($board.Top + ($row + 0.5) * $board.Field); $corner = [int](0.36 * $board.Field)
-            if ($screen.GetPixel($x, $y).GetSaturation() -gt 0.9 -and $screen.GetPixel($x + $corner, $y + $corner).GetSaturation() -lt 0.3) { @{ X = $x; Y = $y } }
-        }
-    }
+# The fields and arrows with a matching description. Their properties are read all at once, as reading them one by one is slow.
+function Images($like) {
+    $cache = [Windows.Automation.CacheRequest]::new()
+    $cache.Add([Windows.Automation.AutomationElement]::NameProperty)
+    $cache.Add([Windows.Automation.AutomationElement]::BoundingRectangleProperty)
+    $isImage = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Image)
+    $active = $cache.Activate()
+    try { $window.FindAll('Descendants', $isImage) | ForEach-Object { $_.Cached } | Where-Object { $_.Name -like $like } }
+    finally { $active.Dispose() }
 }
-# The number of pixels that differ between two screenshots around a point.
-function Compare-Field($before, $after, $x, $y) {
-    $changed = 0
-    foreach ($dx in -12..12) { foreach ($dy in -12..12) { if ($before.GetPixel($x + $dx, $y + $dy) -ne $after.GetPixel($x + $dx, $y + $dy)) { $changed++ } } }
-    $changed
+function Click-Image($image) {
+    $area = $image.BoundingRectangle
+    Click-At ($area.X + $area.Width / 2) ($area.Y + $area.Height / 2)
+    Start-Sleep 1
 }
 function Move-AnyRobot {
     [Win32.Native]::SetForegroundWindow($app.MainWindowHandle) | Out-Null
-    $board = Get-Board
-    $robots = @(Find-Robots $board)
-    $report = @()
+    $robots = @(Images 'Row * robot*')
+    if ($robots.Count -ne 5) { Save-Screenshot 'failure'; throw "Found $($robots.Count) robots. Images: $((Images '*' | Select-Object -First 5 -ExpandProperty Name) -join ' | ')" }
     foreach ($robot in $robots) {
-        $before = Get-Screen
-        Click-At $robot.X $robot.Y
-        Start-Sleep 1
-        $after = Get-Screen
-        foreach ($offset in (-1, 0), (0, -1), (1, 0), (0, 1)) {
-            $x = [int]($robot.X + $offset[0] * $board.Field); $y = [int]($robot.Y + $offset[1] * $board.Field)
-            if ($x -lt $board.Left -or $y -lt $board.Top -or $x -gt $board.Left + 16 * $board.Field -or $y -gt $board.Top + 16 * $board.Field) { continue }
-            $changed = Compare-Field $before $after $x $y
-            $report += "($($robot.X),$($robot.Y)) $($offset -join ','): $changed"
-            if ($changed -lt 20) { continue }
+        Click-Image $robot
+        $arrow = Images 'Move *' | Select-Object -First 1
+        if (!$arrow) { continue }
 
-            # There is an arrow, so clicking it must move the robot.
-            Save-Screenshot '2-arrows'
-            Click-At $x $y
-            Start-Sleep 3
-            if ((Get-Moves) -ne 1) { Save-Screenshot 'failure'; throw "Clicking the arrow at $x,$y did not move the robot. Changed pixels: $($report -join '; ')" }
-            return
-        }
+        Save-Screenshot '2-arrows'
+        Click-Image $arrow
+        Start-Sleep 2
+        if ((Get-Moves) -ne 1 -or (Images $robot.Name)) { Save-Screenshot 'failure'; throw "Clicking '$($arrow.Name)' did not move the robot at '$($robot.Name)'" }
+        return
     }
     Save-Screenshot 'failure'
-    throw "No arrows appeared after clicking the robots. Changed pixels: $($report -join '; '). Found $($robots.Count) robots. Board: $($board.Left), $($board.Top), field $($board.Field). Window: $($window.Current.BoundingRectangle)"
+    throw 'No arrows appeared after clicking the robots'
 }
 function Assert-Visible($name) {
     $text = (Button $name).Current
@@ -116,11 +94,15 @@ function Assert-Visible($name) {
     if ($text.IsOffscreen -or !$visible.Contains($text.BoundingRectangle)) { throw "'$name' is not inside the window: $($text.BoundingRectangle) in $visible" }
 }
 
-$app = Start-Process $Exe -PassThru
+Start-Process $Start
+$app = $null
 try {
+    foreach ($i in 1..60) { if ($app = Get-Process Ricochet.Robots -ErrorAction Ignore) { break }; Start-Sleep -Milliseconds 500 }
+    if (!$app) { throw 'The app did not start' }
     $window = Wait-For 'the main window' { $app.Refresh(); if ($app.MainWindowHandle -ne 0) { [Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle) } }
-    $window.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).SetWindowVisualState('Maximized')
     Wait-For 'the buttons' { Button 'Start Round' } | Out-Null
+
+    if ($window.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Current.WindowVisualState -ne 'Maximized') { throw 'The window is not maximized' }
 
     Assert-Text 'Ready (1/17)'
     Assert-Enabled 'New Game', 'Start Round'
@@ -176,8 +158,11 @@ try {
     Start-Sleep 2
     Save-Screenshot '8-small-window'
     Assert-Visible 'Ready (1/17)'
+    $visible = $window.Current.BoundingRectangle
+    $fields = @(Images 'Row *' | Where-Object { $visible.Contains($_.BoundingRectangle) })
+    if ($fields.Count -ne 256) { throw "Only $($fields.Count) fields are inside the small window" }
     Assert-Visible (Texts | Where-Object { $_ -like '*Ricochet Robots is a*' } | Select-Object -First 1)
     Write-Output '::notice::The app started and followed the game.'
 }
 catch { Write-Output "::error::$_"; exit 1 }
-finally { if (!$app.HasExited) { $app.Kill() } }
+finally { if ($app -and !$app.HasExited) { $app.Kill() } }

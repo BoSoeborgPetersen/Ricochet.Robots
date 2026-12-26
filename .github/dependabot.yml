@@ -1,0 +1,17 @@
+# At most one pull request a month for the packages, and one for the actions.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directories: ["/src/*"]
+    schedule:
+      interval: monthly
+    groups:
+      packages:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

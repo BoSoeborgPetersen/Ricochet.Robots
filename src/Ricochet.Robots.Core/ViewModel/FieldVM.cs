@@ -13,9 +13,13 @@ public partial class FieldVM : ObservableObject
     [ObservableProperty] public partial GoalSymbol GoalSymbol { get; private set; }
     [ObservableProperty] public partial bool HasRightWall { get; private set; }
     [ObservableProperty] public partial bool HasBottomWall { get; private set; }
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasArrow), nameof(ArrowAngle))] public partial Direction? Arrow { get; private set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasArrow), nameof(ArrowAngle), nameof(ArrowDescription))] public partial Direction? Arrow { get; private set; }
     public bool HasArrow => Arrow != null;
     public double ArrowAngle => 90 * (int)(Arrow ?? Direction.Left);
+
+    /// <summary>What a screen reader says about the field.</summary>
+    [ObservableProperty] public partial string Description { get; private set; }
+    public string ArrowDescription => $"Move {Arrow}";
 
     public FieldVM(GameVM game, Position position)
     {
@@ -41,5 +45,15 @@ public partial class FieldVM : ObservableObject
         HasRightWall = board.Walls.Contains(new(Position, false));
         HasBottomWall = board.Walls.Contains(new(Position, true));
         Arrow = game.Arrows.TryGetValue(Position, out var direction) ? direction : null;
+        Description = string.Join(", ", Describe());
+    }
+
+    private IEnumerable<string> Describe()
+    {
+        yield return $"Row {Position.Y + 1}, column {Position.X + 1}";
+        if (RobotColor != PieceColor.None) yield return $"{RobotColor} robot";
+        if (GoalColor != PieceColor.None) yield return GoalSymbol == GoalSymbol.Rainbow ? "Rainbow goal" : $"{GoalColor} {GoalSymbol} goal";
+        foreach (var side in Enum.GetValues<Direction>())
+            if (game.Board.Walls.Contains(Wall.At(Position, side))) yield return $"Wall {side}";
     }
 }
