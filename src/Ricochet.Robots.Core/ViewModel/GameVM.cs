@@ -14,7 +14,7 @@ public partial class GameVM : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Status), nameof(IsNotPlaying))]
-    [NotifyCanExecuteChangedFor(nameof(StartRoundCommand), nameof(EndRoundCommand), nameof(NewRoundCommand), nameof(ResetRoundCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StartRoundCommand), nameof(SkipRoundCommand), nameof(NewRoundCommand), nameof(ResetRoundCommand))]
     public partial GameState State { get; private set; }
     public bool IsReady => State == GameState.RoundReady;
     public bool IsPlaying => State == GameState.RoundInProgress;
@@ -69,7 +69,11 @@ public partial class GameVM : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(IsPlaying))]
-    public void EndRound() => StopRound(Board.IsLastRound ? GameState.GameDone : GameState.RoundDone);
+    public void SkipRound()
+    {
+        Board.ResetRobots();
+        EndRound();
+    }
 
     public void SelectRobot(PieceColor color)
     {
@@ -86,7 +90,7 @@ public partial class GameVM : ObservableObject
         SelectedRobot = null;
         do
         {
-            robot.Position = robot.Position.Next(direction);
+            robot.Move(direction);
             Refresh();
             await Task.Delay(100);
             if (timer != round) return; // The round ended while the robot was sliding.
@@ -95,8 +99,10 @@ public partial class GameVM : ObservableObject
         isSliding = false;
 
         Moves++;
-        if (CurrentGoal.IsReachedBy(robot)) EndRound();
+        if (Board.IsGoalReached) EndRound();
     }
+
+    private void EndRound() => StopRound(Board.IsLastRound ? GameState.GameDone : GameState.RoundDone);
 
     private void PrepareRound()
     {
