@@ -19,6 +19,9 @@ public class GameBoard
     /// <summary>Whether a robot has reached the goal, which only counts when it has turned on the way.</summary>
     public bool IsGoalReached => Robots.Any(r => r.HasTurned && CurrentGoal.IsReachedBy(r));
 
+    /// <summary>Whether a robot has gone to the goal in this round, but in a straight line.</summary>
+    public bool IsTurnMissing => Robots.Any(r => r.HasMoved && !r.HasTurned && CurrentGoal.IsReachedBy(r));
+
     public GameBoard()
     {
         // Two walls on each edge of the board.
@@ -61,6 +64,12 @@ public class GameBoard
         return to is { X: >= 0 and < Size, Y: >= 0 and < Size } && !Walls.Contains(Wall.At(from, direction)) && !Robots.Any(r => r.Position == to);
     }
 
+    /// <summary>Slides a robot until something stops it.</summary>
+    public void Slide(Robot robot, Direction direction)
+    {
+        while (CanMove(robot.Position, direction)) robot.Move(direction);
+    }
+
     /// <summary>Continues with another goal, and the robots where they are.</summary>
     public void NextRound()
     {
@@ -83,8 +92,8 @@ public class GameBoard
         List<Goal> goals = [];
         foreach (var (color, symbol) in GoalTypes)
         {
-            // The rainbow goal can be anywhere, and the others are in the quarter of their color.
-            var free = Positions.Where(p => IsInside(p) && (symbol == GoalSymbol.Rainbow || QuarterColor(p) == color)
+            // The goal for any robot can be anywhere, and the others are in the quarter of their color.
+            var free = Positions.Where(p => IsInside(p) && (symbol == GoalSymbol.Any || QuarterColor(p) == color)
                 && !goals.Any(g => g.Position.Touches(p)) && !Walls.Any(w => w.Touches(p))).ToArray();
 
             // The goals placed first can leave no room for the last ones, so start over when that happens.
@@ -96,9 +105,9 @@ public class GameBoard
     }
 
     private static IEnumerable<(PieceColor, GoalSymbol)> GoalTypes =>
-        [(PieceColor.Purple, GoalSymbol.Rainbow),
+        [(PieceColor.Purple, GoalSymbol.Any),
          .. from color in (PieceColor[])[PieceColor.Blue, PieceColor.Green, PieceColor.Yellow, PieceColor.Red]
-            from symbol in (GoalSymbol[])[GoalSymbol.Saturn, GoalSymbol.Moon, GoalSymbol.Star, GoalSymbol.Triangle]
+            from symbol in (GoalSymbol[])[GoalSymbol.Gear, GoalSymbol.Bolt, GoalSymbol.Battery, GoalSymbol.Magnet]
             select (color, symbol)];
 
     private static PieceColor QuarterColor(Position position) => position switch

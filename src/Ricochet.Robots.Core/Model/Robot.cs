@@ -11,6 +11,8 @@ public class Robot(PieceColor color, Position position)
     /// <summary>Whether the robot has made a turn in this round. Going back the same way is not a turn.</summary>
     public bool HasTurned => hasMovedSideways && hasMovedUpOrDown;
 
+    public bool HasMoved => hasMovedSideways || hasMovedUpOrDown;
+
     public void Move(Direction direction)
     {
         Position = Position.Next(direction);

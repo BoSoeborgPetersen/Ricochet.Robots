@@ -1,0 +1,23 @@
+﻿<UserControl x:Class="Ricochet.Robots.View.GoalUC"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="using:Ricochet.Robots.Model"
+             xmlns:v="using:Ricochet.Robots.View">
+    <Viewbox>
+        <Border Width="40" Height="40" CornerRadius="9" Background="{x:Bind v:Pieces.Fill(Goal.Color), Mode=OneWay}">
+            <Grid>
+                <Path Data="{x:Bind v:Pieces.Shape(Goal), Mode=OneWay}" Fill="White" Stretch="Uniform" Width="27" Height="27"/>
+                <!-- The goal for any robot has a dot for each of them. -->
+                <Border CornerRadius="9" Background="{StaticResource InkBrush}" BorderBrush="{StaticResource MutedTextBrush}" BorderThickness="1.5" Visibility="{x:Bind Goal.IsForAnyRobot, Mode=OneWay}">
+                    <Canvas Width="28" Height="28">
+                        <Ellipse Canvas.Left="0" Canvas.Top="0" Width="10" Height="10" Fill="{x:Bind v:Pieces.Fill(m:PieceColor.Purple)}"/>
+                        <Ellipse Canvas.Left="18" Canvas.Top="0" Width="10" Height="10" Fill="{x:Bind v:Pieces.Fill(m:PieceColor.Blue)}"/>
+                        <Ellipse Canvas.Left="9" Canvas.Top="9" Width="10" Height="10" Fill="{x:Bind v:Pieces.Fill(m:PieceColor.Yellow)}"/>
+                        <Ellipse Canvas.Left="0" Canvas.Top="18" Width="10" Height="10" Fill="{x:Bind v:Pieces.Fill(m:PieceColor.Green)}"/>
+                        <Ellipse Canvas.Left="18" Canvas.Top="18" Width="10" Height="10" Fill="{x:Bind v:Pieces.Fill(m:PieceColor.Red)}"/>
+                    </Canvas>
+                </Border>
+            </Grid>
+        </Border>
+    </Viewbox>
+</UserControl>

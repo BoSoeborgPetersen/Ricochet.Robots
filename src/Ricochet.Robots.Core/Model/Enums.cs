@@ -7,4 +7,4 @@ public enum GameState { RoundReady, RoundInProgress, RoundDone, GameDone }
 
 public enum PieceColor { None, Purple, Blue, Green, Yellow, Red }
 
-public enum GoalSymbol { Saturn, Moon, Star, Triangle, Rainbow }
+public enum GoalSymbol { Gear, Bolt, Battery, Magnet, Any }

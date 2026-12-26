@@ -63,12 +63,12 @@ public class GameBoardTests
     }
 
     [TestMethod]
-    public void OnlyTheRainbowGoalAcceptsAllColors()
+    public void OnlyOneGoalAcceptsAllColors()
     {
         foreach (var goal in boards[0].Goals)
         {
             var robots = boards[0].Robots.Select(r => new Robot(r.Color, goal.Position)).ToList();
-            Assert.AreEqual(goal.Symbol == GoalSymbol.Rainbow ? 5 : 1, robots.Count(goal.IsReachedBy));
+            Assert.AreEqual(goal.Symbol == GoalSymbol.Any ? 5 : 1, robots.Count(goal.IsReachedBy));
 
             robots.ForEach(r => r.Position = r.Position.Next(Direction.Up));
             Assert.IsFalse(robots.Any(goal.IsReachedBy));
