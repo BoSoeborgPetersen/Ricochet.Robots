@@ -42,7 +42,7 @@ function Assert-Enabled([string[]]$enabled) {
 }
 function Assert-Text($text) { Wait-For "text '$text'" { Button $text } | Out-Null }
 
-function Get-Moves { $texts = @(Texts); [int]$texts[[Array]::IndexOf($texts, ($texts | Where-Object { $_ -like 'Moves:*' })) + 1] }
+function Get-Moves { [int]((Texts | Where-Object { $_ -like 'Moves: *' }) -replace 'Moves: ') }
 function Click-At($x, $y) {
     [Win32.Native]::SetCursorPos($x, $y) | Out-Null
     Start-Sleep -Milliseconds 50
@@ -129,7 +129,7 @@ try {
     Click 'Start Round'
     Assert-Enabled 'New Game', 'Skip Round'
     # Reading the window can take longer than a second, so accept any time after 0:00.
-    Wait-For 'the timer to run' { Texts | Where-Object { $_ -match '^\d+:\d\d$' -and $_ -ne '0:00' } } | Out-Null
+    Wait-For 'the timer to run' { Texts | Where-Object { $_ -like 'Time: *' -and $_ -ne 'Time: 0:00' } } | Out-Null
     Move-AnyRobot
     Save-Screenshot '3-moved'
 
