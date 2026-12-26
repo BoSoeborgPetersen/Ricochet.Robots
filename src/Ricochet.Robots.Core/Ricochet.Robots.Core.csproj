@@ -3,8 +3,6 @@
 	<PropertyGroup>
 		<TargetFramework>net11.0</TargetFramework>
 		<RootNamespace>Ricochet.Robots</RootNamespace>
-		<ImplicitUsings>enable</ImplicitUsings>
-		<Nullable>enable</Nullable>
 	</PropertyGroup>
 
 	<ItemGroup>
