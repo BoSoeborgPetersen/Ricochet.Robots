@@ -10,7 +10,7 @@
   <Identity
     Name="4b1a9ffe-5ff3-4fce-8ca1-d06c235a5cf7"
     Publisher="CN=bopet"
-    Version="1.0.0.0" />
+    Version="1.1.0.0" />
 
   <mp:PhoneIdentity PhoneProductId="4b1a9ffe-5ff3-4fce-8ca1-d06c235a5cf7" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
