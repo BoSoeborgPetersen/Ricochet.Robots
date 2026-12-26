@@ -7,6 +7,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        (AppWindow.Presenter as OverlappedPresenter)?.Maximize();
 
         // Bindings in a window are otherwise first set when it is activated, which can be after the board has loaded without its VM.
         Bindings.Update();

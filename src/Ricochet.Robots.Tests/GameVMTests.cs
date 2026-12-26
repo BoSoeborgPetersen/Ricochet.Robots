@@ -40,6 +40,21 @@ public class GameVMTests
     }
 
     [TestMethod]
+    public void FieldsAreDescribedForScreenReaders()
+    {
+        PlaceRobots(2, 14);
+        vm.Board.Walls.Add(new(new(2, 13), true));
+        vm.Board.Goals[0] = new(new(2, 14), PieceColor.Red, GoalSymbol.Star);
+        vm.Board.Goals[1] = new(new(3, 14), PieceColor.Purple, GoalSymbol.Rainbow);
+        vm.StartRoundCommand.Execute(null);
+        vm.SelectRobot(PieceColor.Purple);
+
+        Assert.AreEqual("Row 15, column 3, Purple robot, Red Star goal, Wall Up", Field(new(2, 14)).Description);
+        Assert.AreEqual("Row 15, column 4, Rainbow goal", Field(new(3, 14)).Description);
+        Assert.AreEqual("Move Right", Field(new(3, 14)).ArrowDescription);
+    }
+
+    [TestMethod]
     public async Task RobotStopsAtAnotherRobot()
     {
         var robot = PlaceRobots(2, 15);
