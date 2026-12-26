@@ -72,13 +72,15 @@ function Elements($type, $like) {
     finally { $active.Dispose() }
 }
 function Fields($like) { Elements 'Image' $like }
+# There is also a target for any robot, so look for the colors.
+function Robots { Fields 'Row *' | Where-Object { $_.Name -match '(Purple|Blue|Green|Yellow|Red) robot' } }
 function Click-Element($element) {
     $area = $element.BoundingRectangle
     Click-At ($area.X + $area.Width / 2) ($area.Y + $area.Height / 2)
     Start-Sleep 1
 }
 function Move-AnyRobot {
-    $robots = @(Fields 'Row * robot*')
+    $robots = @(Robots)
     if ($robots.Count -ne 5) { Save-Screenshot 'failure'; throw "Found $($robots.Count) robots. Fields: $((Fields '*' | Select-Object -First 5 -ExpandProperty Name) -join ' | ')" }
     foreach ($robot in $robots) {
         Click-Element $robot
@@ -113,7 +115,7 @@ try {
     Assert-Enabled 'Start'
     Save-Screenshot '1-ready'
 
-    $robots = (Fields 'Row * robot*').Name | Sort-Object
+    $robots = (Robots).Name | Sort-Object
     Press '{ENTER}'
     Assert-Enabled 'Skip'
     # Reading the window can take longer than a second, so accept any time after 0:00.
@@ -145,7 +147,7 @@ try {
     }
     else { Click 'Try again' }
     Wait-For 'the moves to start over' { (Get-Moves) -eq 0 } | Out-Null
-    $robotsAfter = (Fields 'Row * robot*').Name | Sort-Object
+    $robotsAfter = (Robots).Name | Sort-Object
     if ("$robotsAfter" -ne "$robots") { Save-Screenshot 'failure'; throw "Restarting the round did not move the robots back from '$robotsAfter' to '$robots'" }
 
     foreach ($round in 2..17) {
