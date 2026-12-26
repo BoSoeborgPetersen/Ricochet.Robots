@@ -2,16 +2,14 @@
 param([string]$Project, [string]$Folder)
 $ErrorActionPreference = 'Stop'
 trap { Write-Host "::error::$("$_ $($_.InvocationInfo.PositionMessage)" -replace '\r?\n', '%0A')"; exit 1 }
-# This module does not work in PowerShell 7 itself.
-Import-Module Appx -UseWindowsPowerShell -WarningAction Ignore
 
 $manifest = [xml](Get-Content "$(Split-Path $Project)/Package.appxmanifest")
 $identity = $manifest.Package.Identity
 
 $certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject $identity.Publisher -CertStoreLocation Cert:\CurrentUser\My
 New-Item -ItemType Directory -Force $Folder | Out-Null
-Export-Certificate $certificate -FilePath "$Folder\test.cer" | Out-Null
-Import-Certificate "$Folder\test.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+Export-Certificate -Cert $certificate -FilePath "$Folder\test.cer" | Out-Null
+Import-Certificate -FilePath "$Folder\test.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
 
 $output = dotnet publish $Project -c Release -r win-x64 --self-contained -p:Platform=x64 -p:WindowsAppSDKSelfContained=true -p:GenerateAppxPackageOnBuild=true -p:AppxBundle=Never -p:AppxPackageSigningEnabled=true -p:PackageCertificateThumbprint=$($certificate.Thumbprint) "-p:AppxPackageDir=$Folder\"
 $output | Out-Host
