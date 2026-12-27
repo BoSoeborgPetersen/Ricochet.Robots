@@ -31,17 +31,25 @@ public sealed partial class MainWindow : Window
     {
         var dialog = new ContentDialog
         {
-            XamlRoot = Content.XamlRoot,
             Title = "Start a new game?",
             Content = "This game ends, and the targets you have reached are lost.",
             PrimaryButtonText = "New game",
             CloseButtonText = "Keep playing",
             DefaultButton = ContentDialogButton.Close
         };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary) VM.NewGame();
+        if (await Ask(dialog) == ContentDialogResult.Primary) VM.NewGame();
     }
 
-    private async void ShowAbout(object sender, RoutedEventArgs e) => await new AboutDialog { XamlRoot = Content.XamlRoot }.ShowAsync();
+    private async void ShowAbout(object sender, RoutedEventArgs e) => await Ask(new AboutDialog());
+
+    /// <summary>Shows a dialog, and then gives the focus to the board, so that the keys work for the game again.</summary>
+    private async Task<ContentDialogResult> Ask(ContentDialog dialog)
+    {
+        dialog.XamlRoot = Content.XamlRoot;
+        var result = await dialog.ShowAsync();
+        Board.Focus(FocusState.Programmatic);
+        return result;
+    }
 
     private void RobotKeyPressed(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
