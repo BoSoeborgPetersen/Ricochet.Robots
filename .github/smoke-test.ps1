@@ -95,6 +95,54 @@ function Move-AnyRobot {
     Save-Screenshot 'failure'
     throw 'No arrows appeared after clicking the robots'
 }
+# The fewest moves that bring one robot to the target with a turn on the way, when the others stay where they are.
+function Find-Moves($robot, $target, $walls, $others) {
+    $steps = [ordered]@{ LEFT = @(-1, 0, 'Left'); UP = @(0, -1, 'Up'); RIGHT = @(1, 0, 'Right'); DOWN = @(0, 1, 'Down') }
+    $queue = [Collections.Generic.Queue[object]]::new()
+    $seen = [Collections.Generic.HashSet[string]]::new()
+    $queue.Enqueue(@{ Place = $robot; Sideways = $false; UpOrDown = $false; Moves = @() })
+    while ($queue.Count) {
+        $from = $queue.Dequeue()
+        foreach ($key in $steps.Keys) {
+            $dx, $dy, $side = $steps[$key]
+            $x, $y = $from.Place -split ',' -as [int[]]
+            while (!$walls.Contains("$x,$y,$side") -and "$($x + $dx),$($y + $dy)" -notin $others -and ($x + $dx) -in 1..16 -and ($y + $dy) -in 1..16) { $x += $dx; $y += $dy }
+            if ("$x,$y" -eq $from.Place) { continue }
+            $to = @{ Place = "$x,$y"; Sideways = $from.Sideways -or $dx; UpOrDown = $from.UpOrDown -or $dy; Moves = $from.Moves + $key }
+            if ($to.Place -eq $target -and $to.Sideways -and $to.UpOrDown) { return $to.Moves }
+            if ($seen.Add("$($to.Place),$($to.Sideways),$($to.UpOrDown)")) { $queue.Enqueue($to) }
+        }
+    }
+}
+# Plays the round with the keyboard. Returns false if no robot can reach the target on its own.
+function Reach-Target {
+    $goal = Texts | Where-Object { $_ -cmatch '^(Any robot|(Blue|Green|Yellow|Red) (gear|bolt|battery|magnet))$' } | Select-Object -First 1
+    $walls = [Collections.Generic.HashSet[string]]::new()
+    $robots = @{}
+    foreach ($name in (Fields 'Row *').Name) {
+        if ($name -notmatch '^Row (\d+), column (\d+)') { continue }
+        $place = "$($Matches[2]),$($Matches[1])"
+        if ($name -like "*, $goal target*") { $target = $place }
+        if ($name -cmatch '(Purple|Blue|Green|Yellow|Red) robot') { $robots[$Matches[1]] = $place }
+        [regex]::Matches($name, 'Wall (\w+)') | ForEach-Object { $walls.Add("$place,$($_.Groups[1].Value)") | Out-Null }
+    }
+    foreach ($color in $goal -eq 'Any robot' ? $robots.Keys : ($goal -split ' ')[0]) {
+        $moves = @(Find-Moves $robots[$color] $target $walls @($robots.Values | Where-Object { $_ -ne $robots[$color] }))
+        if (!$moves) { continue }
+
+        Press $color[0].ToString().ToLower()
+        $count = 0
+        foreach ($move in $moves) {
+            Press "{$move}"
+            $count++
+            Wait-For "move $count of the $color robot to the $goal ($moves)" { (Get-Moves) -eq $count } | Out-Null
+            Start-Sleep -Milliseconds 400
+        }
+        Write-Host "Reached the $goal with the $color robot: $moves"
+        return $true
+    }
+    $false
+}
 function Assert-Visible($name) {
     $text = (Button $name).Current
     $visible = $window.Current.BoundingRectangle
@@ -104,7 +152,7 @@ function Assert-Visible($name) {
 Start-Process $Start
 $app = $null
 try {
-    foreach ($i in 1..60) { if ($app = Get-Process Ricochet.Robots -ErrorAction Ignore) { break }; Start-Sleep -Milliseconds 500 }
+    foreach ($i in 1..60) { if ($app = Get-Process Glidebots -ErrorAction Ignore) { break }; Start-Sleep -Milliseconds 500 }
     if (!$app) { throw 'The app did not start' }
     $window = Wait-For 'the main window' { $app.Refresh(); if ($app.MainWindowHandle -ne 0) { [Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle) } }
     Wait-For 'the buttons' { Button 'Start' } | Out-Null
@@ -150,31 +198,45 @@ try {
     $robotsAfter = (Robots).Name | Sort-Object
     if ("$robotsAfter" -ne "$robots") { Save-Screenshot 'failure'; throw "Restarting the round did not move the robots back from '$robotsAfter' to '$robots'" }
 
-    foreach ($round in 2..17) {
-        Click 'Skip'
+    # Reach some of the targets, and skip the rest.
+    $reached = 0
+    foreach ($round in 1..17) {
         Assert-Text "Round $round of 17"
+        if ($reached -eq 5 -or $round -eq 17 -or !(Reach-Target)) { Click 'Skip'; continue }
+
+        Assert-Text "Solved in $(Get-Moves)!"
+        Assert-Enabled 'Next round', 'Try again'
+        $reached++
+        Start-Sleep 1
+        Save-Screenshot '6-solved'
+        Press '{ENTER}'
+        Assert-Enabled 'Skip'
+        Press 'g'
+        Start-Sleep 1
+        Save-Screenshot '7-playing'
     }
-    Click 'Skip'
+    if (!$reached) { throw 'No target could be reached' }
     Assert-Text 'Game over'
+    Wait-For 'the result' { Texts | Where-Object { $_ -like "You reached $reached of 17 targets*" } } | Out-Null
     Assert-Enabled 'Try again'
-    Save-Screenshot '6-game-over'
+    Save-Screenshot '8-game-over'
 
     Press '{ENTER}'
     Assert-Text 'Round 1 of 17'
     Assert-Enabled 'Start'
     Start-Sleep 1
-    Save-Screenshot '7-new-game'
+    Save-Screenshot '9-new-game'
 
     $window.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).SetWindowVisualState('Normal')
     $window.GetCurrentPattern([Windows.Automation.TransformPattern]::Pattern).Resize(800, 560)
     Start-Sleep 2
-    Save-Screenshot '8-small-window'
+    Save-Screenshot '10-small-window'
     Assert-Visible 'Round 1 of 17'
     $visible = $window.Current.BoundingRectangle
     $fields = @(Fields 'Row *' | Where-Object { $visible.Contains($_.BoundingRectangle) })
     if ($fields.Count -ne 256) { throw "Only $($fields.Count) fields are inside the small window" }
     Assert-Visible 'Select the Red robot'
-    Write-Output '::notice::The app started and followed the game.'
+    Write-Output "::notice::The app followed the game, in which $reached targets were reached."
 }
 catch { Write-Output "::error::$_"; exit 1 }
 finally { if ($app -and !$app.HasExited) { $app.Kill() } }

@@ -1,0 +1,63 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net11.0-windows10.0.26100.0</TargetFramework>
+		<TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+		<RootNamespace>Glidebots</RootNamespace>
+		<ApplicationManifest>app.manifest</ApplicationManifest>
+		<ApplicationIcon>Assets\App.ico</ApplicationIcon>
+		<Platforms>x86;x64;ARM64</Platforms>
+		<RuntimeIdentifiers>win-x86;win-x64;win-arm64</RuntimeIdentifiers>
+		<PublishProfile Condition="Exists('Properties\PublishProfiles\win-$(Platform).pubxml')">win-$(Platform).pubxml</PublishProfile>
+		<UseWinUI>true</UseWinUI>
+		<EnableMsixTooling>true</EnableMsixTooling>
+		<SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Content Include="Assets\*;Image\*;Licenses.txt" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Using Include="Microsoft.UI" />
+		<Using Include="Microsoft.UI.Windowing" />
+		<Using Include="Microsoft.UI.Xaml" />
+		<Using Include="Microsoft.UI.Xaml.Controls" />
+		<Using Include="Microsoft.UI.Xaml.Media" />
+		<Using Include="Glidebots.Model" />
+		<Using Include="Glidebots.View" />
+		<Using Include="Glidebots.ViewModel" />
+		<Using Include="Microsoft.UI.Xaml.Input" />
+		<Using Include="Windows.System" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Only the parts of the Windows App SDK that are used, which leaves out the ones for AI. -->
+		<PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
+		<PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.2" />
+		<PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.9457" />
+		<Manifest Include="$(ApplicationManifest)" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Glidebots.Core\Glidebots.Core.csproj" />
+	</ItemGroup>
+
+	<!-- 
+    Defining the "Msix" ProjectCapability here allows the Single-project MSIX Packaging
+    Tools extension to be activated for this project even if the Windows App SDK Nuget
+    package has not yet been restored.
+  -->
+	<ItemGroup Condition="'$(DisableMsixProjectCapabilityAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
+		<ProjectCapability Include="Msix" />
+	</ItemGroup>
+
+	<!-- 
+    Defining the "HasPackageAndPublishMenuAddedByProject" property here allows the Solution 
+    Explorer "Package and Publish" context menu entry to be enabled for this project even if 
+    the Windows App SDK Nuget package has not yet been restored.
+  -->
+	<PropertyGroup Condition="'$(DisableHasPackageAndPublishMenuAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
+		<HasPackageAndPublishMenu>true</HasPackageAndPublishMenu>
+	</PropertyGroup>
+</Project>

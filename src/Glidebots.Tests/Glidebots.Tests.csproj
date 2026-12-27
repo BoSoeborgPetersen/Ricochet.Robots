@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Using Include="CommunityToolkit.Mvvm.ComponentModel" />
+		<Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+		<Using Include="Glidebots.Model" />
+		<Using Include="Glidebots.ViewModel" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="MSTest" Version="4.5.3" />
+		<ProjectReference Include="..\Glidebots.Core\Glidebots.Core.csproj" />
+	</ItemGroup>
+</Project>

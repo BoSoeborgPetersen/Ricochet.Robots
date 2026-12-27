@@ -1,6 +1,6 @@
-# Ricochet.Robots
+# Glidebots
 
-A WinUI 3 version of the board game Ricochet Robots, for one player.
+A puzzle game for Windows with sliding robots, for one player. It is made with WinUI 3.
 
 Slide the robots to their targets in as few moves as possible. A robot only stops at a wall or another robot, and has to turn at least once on the way.
 
@@ -17,10 +17,14 @@ Slide the robots to their targets in as few moves as possible. A robot only stop
 - .NET 11 SDK
 - Visual Studio 2026 with the WinUI application development workload
 
-Open `src/Ricochet.Robots.slnx`, select the platform (x64, x86 or ARM64) and run `Ricochet.Robots (Package)`.
+Open `src/Glidebots.slnx`, select the platform (x64, x86 or ARM64) and run `Glidebots (Package)`.
 
-The game rules and view models are in `Ricochet.Robots.Core`, which does not depend on Windows. Test them with:
+The game rules and view models are in `Glidebots.Core`, which does not depend on Windows. Test them with:
 
 ```
-dotnet test src/Ricochet.Robots.Tests
+dotnet test src/Glidebots.Tests
 ```
+
+## Microsoft Store
+
+Each build makes the package for the Store, tests it, and keeps it as `store package`. Raise the version in `Package.appxmanifest` for each release. The texts and pictures for the Store are in [store](store/listing.md), and the [privacy policy](PRIVACY.md) is what it links to.
