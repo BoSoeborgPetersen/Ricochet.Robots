@@ -2,19 +2,11 @@
 
 What to fill in at [Partner Center](https://partner.microsoft.com/dashboard), in the order it asks.
 
-## Before the first release
+## For each release
 
-1. Register as an individual developer at [storedeveloper.microsoft.com](https://storedeveloper.microsoft.com), which is free.
-2. Choose *Apps & games*, *New product* and *MSIX or PWA app*, and reserve the name **Glidebots**.
-3. Copy the three values from *Product identity* to `src/Glidebots/Package.appxmanifest`:
-
-| Partner Center | Manifest |
-| --- | --- |
-| Package/Identity/Name | `Identity Name` |
-| Package/Identity/Publisher | `Identity Publisher` |
-| Package/Properties/PublisherDisplayName | `PublisherDisplayName` |
-
-4. Push that, and download `store package` from the build on GitHub. It is a zip file with `Glidebots.msixbundle` in it.
+1. Raise the version in `src/Glidebots/Package.appxmanifest`, but keep its last number at 0. The name and publisher there are the ones from *Product identity*, and must stay the same.
+2. Merge that into `main`, and download `store package` from the build on GitHub. It is a zip file with `Glidebots.msixbundle` in it.
+3. Open Glidebots in Partner Center, start a submission, and upload the package.
 
 ## Pricing and availability
 

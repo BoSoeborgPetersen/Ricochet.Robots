@@ -8,15 +8,15 @@
   IgnorableNamespaces="uap rescap">
 
   <Identity
-    Name="4b1a9ffe-5ff3-4fce-8ca1-d06c235a5cf7"
-    Publisher="CN=bopet"
+    Name="BoSborgPetersenApps.Glidebots"
+    Publisher="CN=3C53EE05-4DB4-4B86-BE20-3987476DBA8B"
     Version="2.1.0.0" />
 
   <mp:PhoneIdentity PhoneProductId="4b1a9ffe-5ff3-4fce-8ca1-d06c235a5cf7" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
   <Properties>
     <DisplayName>Glidebots</DisplayName>
-    <PublisherDisplayName>bopet</PublisherDisplayName>
+    <PublisherDisplayName>Bo Søborg Petersen Apps</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
 
