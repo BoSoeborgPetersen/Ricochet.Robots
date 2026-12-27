@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- The game itself, without any dependency on Windows, so it can be tested anywhere. -->
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<RootNamespace>Glidebots</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Using Include="CommunityToolkit.Mvvm.ComponentModel" />
+		<Using Include="CommunityToolkit.Mvvm.Input" />
+		<Using Include="Glidebots.Model" />
+		<Using Include="System.Diagnostics" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+	</ItemGroup>
+</Project>

@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "Glidebots (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "Glidebots (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

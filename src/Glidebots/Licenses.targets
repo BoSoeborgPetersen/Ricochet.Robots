@@ -1,0 +1,21 @@
+<Project>
+	<!-- Makes one file with the licenses and notices of .NET and all packages, which the app has to come with. -->
+	<PropertyGroup>
+		<EmitLegacyAssetsFileItems>true</EmitLegacyAssetsFileItems>
+	</PropertyGroup>
+	<Target Name="CollectLicenses" DependsOnTargets="RunResolvePackageDependencies" BeforeTargets="AssignTargetPaths">
+		<PropertyGroup>
+			<LicensesFile>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)Licenses.txt</LicensesFile>
+		</PropertyGroup>
+		<ItemGroup>
+			<LicensedPackage Include="@(PackageDefinitions->'%(ResolvedPath)')" Part="%(PackageDefinitions.Name)" Condition="!$([System.String]::Copy('%(PackageDefinitions.Name)').Contains('BuildTools'))" />
+			<LicenseText Include="$(NetCoreRoot)LICENSE.txt;$(NetCoreRoot)ThirdPartyNotices.txt" Part=".NET" />
+			<LicenseText Include="%(LicensedPackage.Identity)\*.txt;%(LicensedPackage.Identity)\*.md" Exclude="%(LicensedPackage.Identity)\*readme*" Part="%(LicensedPackage.Part)" />
+		</ItemGroup>
+		<WriteLinesToFile File="$(LicensesFile)" Lines="Glidebots contains the parts below, which have these licenses." Overwrite="true" />
+		<WriteLinesToFile File="$(LicensesFile)" Lines="$([MSBuild]::Escape('%0A===== %(LicenseText.Part): %(LicenseText.Filename)%0A%0A'))$([MSBuild]::Escape($([System.IO.File]::ReadAllText('%(LicenseText.FullPath)'))))" />
+		<ItemGroup>
+			<Content Include="$(LicensesFile)" Link="Licenses.txt" CopyToOutputDirectory="PreserveNewest" />
+		</ItemGroup>
+	</Target>
+</Project>

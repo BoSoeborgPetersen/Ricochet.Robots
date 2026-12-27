@@ -8,13 +8,13 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         app: [installed, not installed]
     env:
-      PROJECT: src/Ricochet.Robots/Ricochet.Robots.csproj
+      PROJECT: src/Glidebots/Glidebots.csproj
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -22,7 +22,7 @@ jobs:
           dotnet-version: 11.0.x
 
       - name: Test the game logic
-        run: dotnet test src/Ricochet.Robots.Tests
+        run: dotnet test src/Glidebots.Tests
 
       - name: Install the app
         if: matrix.app == 'installed'
@@ -34,7 +34,7 @@ jobs:
         if: matrix.app == 'not installed'
         run: |
           dotnet build $env:PROJECT -c Release -r win-x64 -p:Platform=x64 -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true -o ${{ runner.temp }}\app
-          "START=${{ runner.temp }}\app\Ricochet.Robots.exe" >> $env:GITHUB_ENV
+          "START=${{ runner.temp }}\app\Glidebots.exe" >> $env:GITHUB_ENV
 
       # The other app is tested on the default screen of 1024 x 768, which the game has to shrink for.
       - name: Use a large screen
@@ -42,7 +42,7 @@ jobs:
         run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
 
       - name: Start the app and play a round
-        timeout-minutes: 8
+        timeout-minutes: 10
         run: .github/smoke-test.ps1 -Start $env:START -Screenshots ${{ runner.temp }}\screenshots
 
       - uses: actions/upload-artifact@v7
@@ -50,3 +50,15 @@ jobs:
         with:
           name: screenshots ${{ matrix.app }}
           path: ${{ runner.temp }}\screenshots
+
+      - name: Test what the Microsoft Store requires
+        if: matrix.app == 'installed'
+        timeout-minutes: 12
+        run: .github/certify-app.ps1 -Package ${{ runner.temp }}\msix\signed\Glidebots.msixbundle -Report ${{ runner.temp }}\certification.xml
+
+      # This is what to upload to the Store.
+      - uses: actions/upload-artifact@v7
+        if: matrix.app == 'installed'
+        with:
+          name: store package
+          path: ${{ runner.temp }}\msix\Glidebots.msixbundle
