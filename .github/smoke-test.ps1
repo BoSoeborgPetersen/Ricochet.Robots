@@ -163,6 +163,14 @@ try {
     Assert-Enabled 'Start'
     Save-Screenshot '1-ready'
 
+    Click 'About'
+    Wait-For 'the licenses' { Is-Enabled 'Licenses' } | Out-Null
+    Assert-Text "Version $((Get-Item $app.Path).VersionInfo.FileVersion)"
+    Start-Sleep 1
+    Save-Screenshot '1-about'
+    Click 'Close'
+    Wait-For 'the about window to close' { !(Button 'Licenses') } | Out-Null
+
     $robots = (Robots).Name | Sort-Object
     Press '{ENTER}'
     Assert-Enabled 'Skip'

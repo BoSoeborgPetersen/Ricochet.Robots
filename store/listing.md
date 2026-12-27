@@ -66,6 +66,18 @@ Free, without ads, purchases or accounts, and it works offline.
 
 puzzle, robots, sliding, logic, brain teaser, board, offline
 
+**Copyright and trademark info**
+
+© 2023-2026 Bo Søborg Petersen
+
+**Additional license terms**
+
+https://github.com/BoSoeborgPetersen/Ricochet.Robots/blob/main/LICENSE.md
+
+**Developed by**
+
+Bo Søborg Petersen
+
 **Pictures**
 
 - `screenshots/`: all of them, in the order of their names

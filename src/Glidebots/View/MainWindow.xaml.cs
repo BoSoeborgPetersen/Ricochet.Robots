@@ -41,6 +41,8 @@ public sealed partial class MainWindow : Window
         if (await dialog.ShowAsync() == ContentDialogResult.Primary) VM.NewGame();
     }
 
+    private async void ShowAbout(object sender, RoutedEventArgs e) => await new AboutDialog { XamlRoot = Content.XamlRoot }.ShowAsync();
+
     private void RobotKeyPressed(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         args.Handled = true;

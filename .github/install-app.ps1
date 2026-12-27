@@ -35,5 +35,9 @@ Add-AppxPackage $signed.FullName
 
 $installed = Get-AppxPackage $identity.Name
 if (!$installed) { throw 'The app is not installed' }
+$licenses = Get-Content "$($installed.InstallLocation)\Licenses.txt" -Raw
+foreach ($part in '.NET', 'CommunityToolkit.Mvvm', 'Microsoft.WindowsAppSDK.WinUI', 'Microsoft.WindowsAppSDK.Runtime', 'Microsoft.Web.WebView2') {
+    if (!$licenses.Contains("===== $part")) { throw "The license of $part is not in the package" }
+}
 Write-Host "::notice::Installed $($manifest.Package.Properties.DisplayName) $($installed.Version) for $($installed.Architecture) from a package of $([int]($signed.Length / 1MB)) MB"
 "shell:AppsFolder\$($installed.PackageFamilyName)!$($manifest.Package.Applications.Application.Id)"

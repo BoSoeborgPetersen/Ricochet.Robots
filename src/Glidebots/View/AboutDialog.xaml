@@ -1,0 +1,24 @@
+<ContentDialog x:Class="Glidebots.View.AboutDialog"
+               xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               xmlns:v="using:Glidebots.View"
+               Title="Glidebots" Style="{StaticResource DefaultContentDialogStyle}" CloseButtonText="Close" DefaultButton="Close">
+    <StackPanel Spacing="14" Width="380">
+        <Grid ColumnDefinitions="auto, *" ColumnSpacing="16">
+            <v:RobotUC Color="Yellow" Width="52" Height="54"/>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="{x:Bind Version}"/>
+                <TextBlock Text="{x:Bind Copyright}" TextWrapping="Wrap"/>
+            </StackPanel>
+        </Grid>
+        <TextBlock TextWrapping="Wrap">
+            Inspired by the board game Ricochet Robots, designed by Alex Randolph. Glidebots is an independent game, and is not made, endorsed or sponsored by its designer or publishers.
+        </TextBlock>
+        <StackPanel Orientation="Horizontal" Margin="-11, 0">
+            <HyperlinkButton Content="Terms" NavigateUri="https://github.com/BoSoeborgPetersen/Ricochet.Robots/blob/main/LICENSE.md"/>
+            <HyperlinkButton Content="Privacy" NavigateUri="https://github.com/BoSoeborgPetersen/Ricochet.Robots/blob/main/PRIVACY.md"/>
+            <HyperlinkButton Content="Support" NavigateUri="https://github.com/BoSoeborgPetersen/Ricochet.Robots/issues"/>
+            <HyperlinkButton Content="Licenses" Click="ShowLicenses"/>
+        </StackPanel>
+    </StackPanel>
+</ContentDialog>

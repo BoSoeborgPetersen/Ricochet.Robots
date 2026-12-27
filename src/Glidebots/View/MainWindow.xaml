@@ -112,7 +112,10 @@
                     </StackPanel>
 
                     <StackPanel Grid.Row="5" Spacing="12" VerticalAlignment="Bottom">
-                        <TextBlock Text="How to play" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                        <Grid>
+                            <TextBlock Text="How to play" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+                            <Button Content="About" Click="ShowAbout" Style="{StaticResource GameButton}" Height="32" FontSize="14" HorizontalAlignment="Right"/>
+                        </Grid>
                         <TextBlock Style="{StaticResource LabelText}">
                             Robots slide until a wall or another robot stops them. Reach the target in as few moves as you can. The moves of every robot count.
                         </TextBlock>

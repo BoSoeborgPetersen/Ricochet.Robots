@@ -12,10 +12,15 @@
 		<UseWinUI>true</UseWinUI>
 		<EnableMsixTooling>true</EnableMsixTooling>
 		<SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+		<!-- The same version as the package. -->
+		<Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)Package.appxmanifest')), '(?&lt;=\sVersion=")[0-9.]+'))</Version>
+		<Product>Glidebots</Product>
+		<Company>Bo Søborg Petersen</Company>
+		<Copyright>© 2023-2026 Bo Søborg Petersen</Copyright>
 	</PropertyGroup>
 
 	<ItemGroup>
-		<Content Include="Assets\*;Image\*;Licenses.txt" />
+		<Content Include="Assets\*;Image\*" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -42,6 +47,8 @@
 	<ItemGroup>
 		<ProjectReference Include="..\Glidebots.Core\Glidebots.Core.csproj" />
 	</ItemGroup>
+
+	<Import Project="Licenses.targets" />
 
 	<!-- 
     Defining the "Msix" ProjectCapability here allows the Single-project MSIX Packaging
