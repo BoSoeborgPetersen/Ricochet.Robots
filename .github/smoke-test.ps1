@@ -15,7 +15,7 @@ function Find($root, $property, $value) {
 }
 function Wait-For($what, $condition) {
     foreach ($i in 1..60) {
-        if ($app.HasExited) { throw "The app exited while waiting for: $what" }
+        if ($app.HasExited) { throw "The app exited with code $($app.ExitCode) while waiting for: $what" }
         $result = & $condition
         if ($result) { return $result }
         Start-Sleep -Milliseconds 500
@@ -154,6 +154,7 @@ $app = $null
 try {
     foreach ($i in 1..60) { if ($app = Get-Process Glidebots -ErrorAction Ignore) { break }; Start-Sleep -Milliseconds 500 }
     if (!$app) { throw 'The app did not start' }
+    $app.Handle | Out-Null # Needed to read the exit code later.
     $window = Wait-For 'the main window' { $app.Refresh(); if ($app.MainWindowHandle -ne 0) { [Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle) } }
     Wait-For 'the buttons' { Button 'Start' } | Out-Null
 
@@ -168,7 +169,7 @@ try {
     Assert-Text "Version $((Get-Item $app.Path).VersionInfo.FileVersion)"
     Start-Sleep 1
     Save-Screenshot '1-about'
-    Click 'Close'
+    Press '{ESC}' # The window also has a button with the name Close.
     Wait-For 'the about window to close' { !(Button 'Licenses') } | Out-Null
 
     $robots = (Robots).Name | Sort-Object
